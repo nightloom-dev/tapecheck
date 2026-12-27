@@ -8,6 +8,7 @@ import { DAY, HOUR } from "../core/dates";
 import { api, internal } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
 import schema from "../convex/schema";
+import { mayRead } from "../convex/visitors/limits";
 import { standIn } from "./standins";
 
 const modules = import.meta.glob("../convex/**/*.ts");
@@ -90,6 +91,24 @@ describe("a check", () => {
     expect(await credits()).toMatchObject({ spent: 5, reserved: 0 });
   });
 
+  test("asks again without a namesake the visitor did not mean", async () => {
+    const first = await ask("Sam Lee");
+    await vi.advanceTimersByTimeAsync(5_000);
+    await t.finishInProgressScheduledFunctions();
+    await t.mutation(api.checks.checks.choosePerson, { visitorKey: ANNA, check: first, slug: "sam-lee" });
+    await settle();
+    const another = (check: Id<"checks">, visitorKey = ANNA) => t.mutation(api.checks.checks.anotherPerson, { visitorKey, check });
+    await expect(another(first, BEN)).rejects.toThrow();
+    vi.setSystemTime(Date.now() + DAY / 2); // New credits.
+    const second = await another(first);
+    await settle();
+    expect(await open(second)).toMatchObject({ stage: "done", person: { slug: "sam-lee-2" }, sentence: SENTENCE });
+    const third = await another(second);
+    await settle();
+    expect(await open(third)).toMatchObject({ stage: "failed", failure: "person" });
+    expect(await another(third)).toBe(third);
+  });
+
   test("says so when the archive does not know the name", async () => {
     const check = await ask("Nobody Atall");
     await settle();
@@ -138,7 +157,15 @@ describe("limits", () => {
     const results = await Promise.allSettled(["1", "2", "3"].map((letter) => ask("Alex Rowe", letter.repeat(64))));
     expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(2);
     expect(await credits()).toMatchObject({ reserved: 2 * MOST_A_CHECK_COSTS });
+    // The third only has to wait, because the two will give back what they do not need.
+    await expect(ask("Alex Rowe", "4".repeat(64))).rejects.toMatchObject({ data: { kind: "busy" } });
+    expect(await t.query(api.checks.checks.available)).toBe(true);
+    await settle();
+    await ask("Alex Rowe", "4".repeat(64));
+    await settle();
+    expect(await credits()).toMatchObject({ spent: 75, reserved: 0 });
     expect(await t.query(api.checks.checks.available)).toBe(false);
+    await expect(ask("Alex Rowe", "5".repeat(64))).rejects.toMatchObject({ data: { kind: "credits" } });
   });
 
   test("one visitor has to wait after a few checks", async () => {
@@ -154,6 +181,22 @@ describe("limits", () => {
     for (let visitor = 0; visitor < 80; visitor++) await open("203.0.113.7", visitor);
     await expect(open("203.0.113.7", 80)).rejects.toMatchObject({ data: { kind: "limit" } });
     await open("198.51.100.1", 81);
+  });
+});
+
+describe("Claude's readings", () => {
+  test("one network cannot use up what is there for everyone", async () => {
+    const read = (network: string, times: number) =>
+      t.run(async (ctx) => {
+        const recording = await ctx.db.insert("recordings", { visitor: BEN, title: "", source: "tab", speakers: [], finished: false, expiresAt: Date.now() + DAY });
+        const id = await ctx.db.insert("readings", { recording, readThrough: -1, network });
+        const reading = (await ctx.db.get("readings", id))!;
+        let allowed = 0;
+        for (let time = 0; time < times; time++) if (await mayRead(ctx, reading, false)) allowed += 1;
+        return allowed;
+      });
+    expect([await read("one", 170), await read("one", 170), await read("one", 170)]).toEqual([160, 160, 80]);
+    expect(await read("another", 170)).toBe(160);
   });
 });
 
@@ -247,20 +290,52 @@ describe("listening", () => {
     const { lines, statements } = await page(recording);
     expect(statements).toMatchObject([{ line: lines[2]!._id, fits: "B" }]);
 
-    const setVoice = (label?: string, visitorKey = ANNA) => t.mutation(api.listening.lines.setVoice, { visitorKey, line: lines[2]!._id, label });
+    const setVoice = (label?: string, visitorKey = ANNA) =>
+      t.mutation(api.listening.lines.setVoice, { visitorKey, line: lines[2]!._id, statement: statements[0]!._id, label });
     await expect(setVoice("B", BEN)).rejects.toThrow();
     await setVoice("Q");
-    expect((await page(recording)).lines[2]!.label).toBe("A");
+    expect((await page(recording)).statements[0]).toMatchObject({ fits: "B" });
     await setVoice("B");
     const after = await page(recording);
-    expect(after.lines[2]!.label).toBe("B");
+    expect(after.statements[0]).toMatchObject({ voice: "B" });
     expect(after.statements[0]!.fits).toBeUndefined();
+    // The rest of the turn may be somebody else's.
+    expect(after.lines[2]!.label).toBe("A");
     const id = await t.mutation(api.checks.checks.checkLine, { visitorKey: ANNA, line: lines[2]!._id, statement: statements[0]!._id });
     expect((await open(id)).name).toBe("Alex Rowe");
 
     await setVoice();
     expect((await page(recording)).speakers.map(({ label }) => label)).toEqual(["A", "B", "Z"]);
-    expect((await page(recording)).lines[2]!.label).toBe("Z");
+    expect((await page(recording)).statements[0]).toMatchObject({ voice: "Z" });
+  });
+
+  test("what the visitor says about a voice counts more than what Claude thought meanwhile", async () => {
+    const recording = await start();
+    await t.mutation(api.listening.lines.add, { visitorKey: ANNA, recording, order: 0, label: "B", seconds: 0, text: "I do." });
+    await say(recording, 1, "No, everybody should pay for the tram.");
+    const line = (await page(recording)).lines[1]!._id;
+    await t.mutation(api.listening.lines.setVoice, { visitorKey: ANNA, line });
+    // Claude was shown the old label.
+    const marks = { recording, readThrough: 1, names: [], statements: [{ line, heard: "A", voice: "B", sentence: "No, everybody should pay for the tram.", topic: "fares" }] };
+    await t.mutation(internal.listening.lines.saveMarks, marks);
+    const { lines, statements } = await page(recording);
+    expect(lines[1]!.label).toBe("Z");
+    expect(statements[0]!.fits).toBeUndefined();
+  });
+
+  test("a reading that was lost does not end the marking", async () => {
+    const recording = await start();
+    await t.run(async (ctx) => {
+      const reading = await ctx.db.query("readings").first();
+      await ctx.db.patch("readings", reading!._id, { askedAt: Date.now() });
+    });
+    await say(recording, 0, SENTENCE);
+    await settle();
+    expect((await page(recording)).statements).toEqual([]);
+    vi.setSystemTime(Date.now() + HOUR);
+    await say(recording, 1, "We will never close a line.");
+    await settle();
+    expect((await page(recording)).statements).toHaveLength(2);
   });
 
   test("an older interview is compared with what came before it", async () => {

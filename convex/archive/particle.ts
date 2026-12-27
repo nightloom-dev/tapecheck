@@ -25,7 +25,7 @@ export async function findExcerpts(check: string, person: Person, topic: string,
     const options = { semantic_search: topic, until, context: LINES_AROUND, limit: RESULTS, ...where };
     const { data, cost } = await askArchive("podcasts/episodes/search", options, await requestId(`${check} ${step}`));
     await pay(step, cost);
-    return readExcerpts(data, person).filter((excerpt) => excerpt.lines.some((line) => line.theirs));
+    return readExcerpts(data, person).filter((excerpt) => excerpt.publishedAt < saidAt && excerpt.lines.some((line) => line.theirs));
   };
 
   const byPerson = await search("search", { entity_id: person.slug, role: "speaker" });

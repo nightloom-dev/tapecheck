@@ -38,10 +38,11 @@ export const findPerson = internalAction({
   args,
   handler: (ctx, { check }) =>
     unlessRefused(async () => {
-      const { name, sample } = await readCheck(ctx, check);
-      const people = sample
+      const { name, sample, rejected } = await readCheck(ctx, check);
+      const known = sample
         ? SAMPLE_PEOPLE.filter((person) => isSpokenBy(person.name, name)).map((person) => ({ person, exact: true }))
         : await findPeople(check, name, payFor(ctx, check));
+      const people = known.filter(({ person }) => !rejected?.includes(person.slug));
       const exact = people.filter((one) => one.exact);
       if (exact.length === 1) {
         await ctx.runMutation(internal.checks.records.setPerson, { check, person: exact[0]!.person });

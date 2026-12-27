@@ -27,6 +27,10 @@ const waitToRead = ({ source }: Doc<"recordings">, { readThrough }: Doc<"reading
   const [first, next] = source === "sample" ? [SAMPLE_FIRST_READ, SAMPLE_READ_EVERY] : [FIRST_READ, READ_EVERY];
   return readThrough < 0 ? first : next;
 };
+/** Longer than any reading takes. After that it was lost, for example in a restart, and the next line asks again. */
+const LOST_AFTER = 5 * 60_000;
+const isRead = ({ askedAt }: Doc<"readings">) => askedAt !== undefined && Date.now() - askedAt < LOST_AFTER;
+
 const CONTEXT = 4;
 const CONTEXT_LENGTH = 400;
 const AT_ONCE = 40;
@@ -40,9 +44,9 @@ const readingOf = (ctx: QueryCtx, id: Id<"recordings">) =>
     .unique();
 
 async function readSoon(ctx: MutationCtx, row: Doc<"recordings">, reading: Doc<"readings">) {
-  const scheduled = await mayRead(ctx, reading.recording);
-  if (scheduled) await ctx.scheduler.runAfter(waitToRead(row, reading), internal.listening.marking.markRecording, { recording: reading.recording });
-  await ctx.db.patch("readings", reading._id, { scheduled });
+  const allowed = await mayRead(ctx, reading, row.source === "sample");
+  if (allowed) await ctx.scheduler.runAfter(waitToRead(row, reading), internal.listening.marking.markRecording, { recording: reading.recording });
+  await ctx.db.patch("readings", reading._id, { askedAt: allowed ? Date.now() : undefined });
 }
 
 /** A finished turn from AssemblyAI. The browser numbers them, so sending one twice changes nothing. */
@@ -64,14 +68,15 @@ export const add = mutation({
       await ctx.db.patch("recordings", row._id, { speakers: [...row.speakers, { label }] });
     }
     const reading = await readingOf(ctx, row._id);
-    if (reading && !reading.scheduled) await readSoon(ctx, row, reading);
+    if (reading && !isRead(reading)) await readSoon(ctx, row, reading);
     return null;
   },
 });
 
-/** The visitor says who spoke a line. Without a label it was somebody who has no voice of their own yet. */
+/** The visitor says who spoke a marked sentence, or a whole line. Without a label it was somebody who has no voice of
+ *  their own yet. */
 export const setVoice = mutation({
-  args: { visitorKey, line: v.id("lines"), label: v.optional(v.string()) },
+  args: { visitorKey, line: v.id("lines"), statement: v.optional(v.id("statements")), label: v.optional(v.string()) },
   returns: v.null(),
   handler: async (ctx, args) => {
     const visitor = requireVisitor(args.visitorKey);
@@ -81,9 +86,9 @@ export const setVoice = mutation({
     const label = args.label ?? freeLabel(labels);
     if (row.source === "sample" || !label || (args.label && !labels.includes(label))) return null;
     if (!args.label) await ctx.db.patch("recordings", row._id, { speakers: [...row.speakers, { label }] });
-    await ctx.db.patch("lines", args.line, { label });
-    const marks = ctx.db.query("statements").withIndex("by_recording", (q) => q.eq("recording", row._id));
-    for await (const mark of marks) if (mark.line === args.line && mark.fits) await ctx.db.patch("statements", mark._id, { fits: undefined });
+    const statement = args.statement ? await ctx.db.get("statements", args.statement) : null;
+    if (statement?.line === args.line) await ctx.db.patch("statements", statement._id, { voice: label, fits: undefined });
+    else await ctx.db.patch("lines", args.line, { label });
     return null;
   },
 });
@@ -97,7 +102,7 @@ export const replay = internalMutation({
     const [seconds, label, text] = SAMPLE_INTERVIEW.lines[args.order]!;
     if (!row || !reading) return;
     await ctx.db.insert("lines", { recording: row._id, order: args.order, label, seconds, text });
-    if (!reading.scheduled) await readSoon(ctx, row, reading);
+    if (!isRead(reading)) await readSoon(ctx, row, reading);
     if (args.order + 1 === SAMPLE_INTERVIEW.lines.length) await ctx.db.patch("recordings", row._id, { finished: true });
     else await ctx.scheduler.runAfter(SAMPLE_LINE_EVERY, internal.listening.lines.replay, { recording: row._id, order: args.order + 1 });
   },
@@ -120,7 +125,8 @@ export const takeUnread = internalQuery({
   },
 });
 
-const found = v.object({ line: v.id("lines"), sentence: v.string(), topic: v.string(), voice: v.string() });
+/** `heard` is the label Claude was shown, `voice` the one it says the words fit. */
+const found = v.object({ line: v.id("lines"), heard: v.string(), sentence: v.string(), topic: v.string(), voice: v.string() });
 
 export const saveMarks = internalMutation({
   args: { recording, readThrough: v.number(), statements: v.array(found), names: v.array(v.object({ label: v.string(), name: v.string() })) },
@@ -138,8 +144,10 @@ export const saveMarks = internalMutation({
       // A line that was checked as a whole stays whole. A mark would cut it, and its answer would be lost from sight.
       if (checks.some((check) => check.line === line._id)) continue;
       const sentence = findSentence(line.text, statement.sentence);
-      const { voice, topic } = statement;
-      const fits = voice !== line.label && row.speakers.some(({ label }) => label === voice) ? voice : undefined;
+      const { heard, voice, topic } = statement;
+      // Nobody can correct a voice in the sample, and what the visitor said meanwhile counts more than what Claude thinks.
+      const doubted = row.source !== "sample" && heard === line.label && voice !== heard;
+      const fits = doubted && row.speakers.some(({ label }) => label === voice) ? voice : undefined;
       if (sentence) await ctx.db.insert("statements", { recording: row._id, line: line._id, sentence, topic, fits });
     }
     const suggested = new Map(args.names.map(({ label, name }) => [label, name.trim().slice(0, 80)]));
@@ -153,7 +161,7 @@ export const saveMarks = internalMutation({
       .query("lines")
       .withIndex("by_recording_and_order", (q) => q.eq("recording", row._id).gt("order", args.readThrough))
       .first();
-    await ctx.db.patch("readings", reading._id, { readThrough: args.readThrough, scheduled: false });
+    await ctx.db.patch("readings", reading._id, { readThrough: args.readThrough, askedAt: undefined });
     if (next) await readSoon(ctx, row, { ...reading, readThrough: args.readThrough });
   },
 });

@@ -16,11 +16,13 @@ People who listen to long interviews, journalists, and hosts preparing for a gue
 1. **Listen.** Share a browser tab, use the microphone, or open an audio file. Lines appear as people speak, with a
    label for each speaker. Audio goes from the browser straight to AssemblyAI and is never stored by TapeCheck. An older
    recording gets its own date, and "earlier" is counted from that day.
-   When a sentence seems to belong to another voice, the visitor is asked who said it before anything is searched.
+   When a sentence seems to belong to another voice, the visitor is asked who said it before anything is searched. The answer
+   moves only that sentence, because one turn can hold the words of two people.
 2. **Name the speakers.** TapeCheck suggests a name when it hears one. The person confirms or types it.
 3. **Pick a sentence.** Sentences that can be checked are marked. Any other line can be checked too.
 4. **Check the tape.** The check runs in visible stages: finding the person, searching the tape, reading the excerpts.
-   When several people share the name, it stops and asks which one.
+   When several people share the name, it stops and asks which one. If the answer is about a namesake, "Not this person"
+   asks again without them.
 5. **Read then and now.** Both statements, the lines around the earlier one and the other earlier mentions by date. The one
    that opens first links to the original episode, the others to their page in the podcast archive.
 6. **Type instead of listening.** A name, a sentence and the day it was said.
@@ -42,7 +44,7 @@ People who listen to long interviews, journalists, and hosts preparing for a gue
 | AC-9 | Everything works at 390 px wide, with a keyboard, and passes axe. |
 | AC-10 | No screen calls a transcript exact, and no screen judges the speaker. |
 | AC-11 | What one visitor, one network, one recording and one day can spend on Claude and on transcription has a limit. |
-| AC-12 | A lost connection loses no words that were already on the screen. |
+| AC-12 | A lost connection loses no words that were already on the screen, also when the visitor stops at that moment. |
 
 ## Rules that come from the archive's terms
 

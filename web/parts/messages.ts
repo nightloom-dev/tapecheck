@@ -24,6 +24,7 @@ export function explain(error: unknown): string {
     return { name: "Type the person's full name.", date: "Pick the day it was said. It cannot be in the future." }[data.field ?? ""] ?? "Type one sentence, up to 600 characters.";
   if (data.kind === "limit") return `You have reached the limit for now. Try again in ${minutes(data.retryAfter ?? 0)}.`;
   if (data.kind === "credits") return USED_UP;
+  if (data.kind === "busy") return "Other checks are running right now. Try again in a minute.";
   if (data.kind === "unnamed") return "Name the speaker first. The search needs a full name.";
   if (data.kind === "transcription") return "Transcription is not available right now. You can still type a sentence.";
   if (data.kind === "missing") return "This page is no longer here. Everything is erased after 24 hours, and only the browser that made it can open it.";

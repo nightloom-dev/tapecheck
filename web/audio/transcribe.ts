@@ -8,6 +8,8 @@ const PIECE = 0.1;
 const MOST_WAITING = 300;
 const MOST_CONNECTIONS = 4;
 const LAST_WORDS = 5000;
+/** How long a stopped recording waits for a connection when there is still sound to send. */
+const LAST_CONNECTION = 10_000;
 const PAUSE = 2000;
 
 export type State = "connecting" | "live" | "ended" | "failed";
@@ -22,13 +24,16 @@ type Listener = {
 
 /** Sends sound to AssemblyAI and reports turns until the returned function is called, the sound ends or the time is up. */
 export function transcribe(sound: Sound, { mintToken, onTurn, onState }: Listener): () => void {
-  let waiting: ArrayBuffer[] = [];
+  let waiting = sound.early;
   let socket: WebSocket | null = null;
   let sent = 0;
   let connections = 0;
   let order = 0;
   let unfinished: Turn | null = null;
+  /** Stopped, but the last words are still on their way. */
+  let ending = false;
   let over = false;
+  let patience: ReturnType<typeof setTimeout> | undefined;
 
   const report = (turn: Turn) => {
     onTurn(turn, order);
@@ -40,8 +45,18 @@ export function transcribe(sound: Sound, { mintToken, onTurn, onState }: Listene
     if (unfinished) report({ ...unfinished, finished: true });
   };
 
+  const end = () => {
+    if (over) return;
+    over = true;
+    clearTimeout(patience);
+    socket?.close();
+    closeTurn();
+    onState("ended");
+  };
+
   const fail = (error?: unknown) => {
     over = true;
+    clearTimeout(patience);
     sound.stop();
     onState("failed", error);
   };
@@ -59,6 +74,13 @@ export function transcribe(sound: Sound, { mintToken, onTurn, onState }: Listene
     for (const piece of waiting) socket.send(piece);
     sent += waiting.length;
     waiting = [];
+  };
+
+  /** AssemblyAI sends the last words before it closes the connection. */
+  const askForLastWords = (from: WebSocket) => {
+    clearTimeout(patience);
+    patience = setTimeout(end, LAST_WORDS);
+    from.send(JSON.stringify({ type: "Terminate" }));
   };
 
   const connect = async () => {
@@ -80,16 +102,18 @@ export function transcribe(sound: Sound, { mintToken, onTurn, onState }: Listene
     let beganAt = 0;
     opened.onopen = () => {
       beganAt = sent * PIECE;
-      onState("live");
+      if (!ending) onState("live");
       flush();
+      if (ending) askForLastWords(opened);
     };
     opened.onmessage = ({ data }) => {
       const turn = readTurn(JSON.parse(String(data)), connection, beganAt);
-      if (turn) report(turn);
+      if (turn && !over) report(turn);
     };
     opened.onclose = () => {
       if (over) return;
       closeTurn();
+      if (ending && !waiting.length) return end();
       if (connections >= MOST_CONNECTIONS) return fail();
       onState("connecting");
       setTimeout(() => void connect(), (connections - 1) * PAUSE);
@@ -97,26 +121,18 @@ export function transcribe(sound: Sound, { mintToken, onTurn, onState }: Listene
   };
 
   const stop = () => {
-    if (over) return;
-    over = true;
+    if (ending || over) return;
+    ending = true;
     sound.stop();
-    if (socket?.readyState !== WebSocket.OPEN) {
-      socket?.close();
-      onState("ended");
-      return;
-    }
-    // The last words are still on their way: AssemblyAI sends them before it closes.
-    const closing = socket;
-    const timer = setTimeout(() => closing.close(), LAST_WORDS);
-    closing.onclose = () => {
-      clearTimeout(timer);
-      closeTurn();
-      onState("ended");
-    };
-    closing.send(JSON.stringify({ type: "Terminate" }));
+    if (socket?.readyState === WebSocket.OPEN) return askForLastWords(socket);
+    closeTurn();
+    // The next connection is already on its way, and it takes the sound that is waiting.
+    if (waiting.length) patience = setTimeout(end, LAST_CONNECTION);
+    else end();
   };
 
   sound.onPiece = (piece) => {
+    if (ending) return;
     waiting.push(piece);
     if (waiting.length > MOST_WAITING) {
       waiting.shift();

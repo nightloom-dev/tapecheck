@@ -10,13 +10,20 @@ export type Picked = { line: Line; statement?: Recording["statements"][number] }
 export const nameOf = (row: Recording, label: string) => row.speakers.find((speaker) => speaker.label === label)?.name;
 export const voice = (row: Recording, label: string) => nameOf(row, label) ?? (label === NOBODY ? "Unclear" : `Voice ${label}`);
 
+/** Whose words were picked. What the visitor said about a sentence counts more than what was heard. */
+export const labelOf = ({ line, statement }: Picked) => statement?.voice ?? line.label;
+
 /** The words may belong to another voice than the one they were heard from, so the visitor is asked before the search. */
-export const isUnsure = ({ line, statement }: Picked) => line.label === NOBODY || !!statement?.fits;
+export const isUnsure = (picked: Picked) => {
+  const label = labelOf(picked);
+  return label === NOBODY || (picked.statement?.fits ?? label) !== label;
+};
 
 const plain = (text: string) => text.replace(/\s+/g, " ").trim();
 /** The newest check of the picked words. After a new name or a new day the old answer is about something else. */
-export const checkOf = (row: Recording, { line, statement }: Picked) =>
-  row.checks.findLast(
-    (check) =>
-      check.line === line._id && check.saidAt === row.saidAt && check.name === nameOf(row, line.label) && check.sentence === plain(statement?.sentence ?? line.text.slice(0, 600)),
-  );
+export const checkOf = (row: Recording, picked: Picked) => {
+  const { line, statement } = picked;
+  const name = nameOf(row, labelOf(picked));
+  const sentence = plain(statement?.sentence ?? line.text.slice(0, 600));
+  return row.checks.findLast((check) => check.line === line._id && check.saidAt === row.saidAt && check.name === name && check.sentence === sentence);
+};

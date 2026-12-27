@@ -13,7 +13,7 @@ import { personChosen } from "./run";
 const LONGEST_NAME = 80;
 const LONGEST_SENTENCE = 600;
 
-type Asked = Pick<Doc<"checks">, "expiresAt" | "visitor" | "recording" | "line" | "statement" | "sample" | "name" | "sentence" | "saidAt" | "seconds" | "topic">;
+type Asked = Pick<Doc<"checks">, "expiresAt" | "visitor" | "recording" | "line" | "statement" | "sample" | "name" | "sentence" | "saidAt" | "seconds" | "topic" | "rejected">;
 
 function tidy(text: string, longest: number, what: string): string {
   const clean = text.replace(/\s+/g, " ").trim();
@@ -56,15 +56,20 @@ export const checkLine = mutation({
     const line = await ctx.db.get("lines", args.line);
     const recording = own(line && (await ctx.db.get("recordings", line.recording)), visitor);
     const statement = args.statement ? await ctx.db.get("statements", args.statement) : null;
-    const name = recording.speakers.find((speaker) => speaker.label === line!.label)?.name;
-    if (!name) throw new ConvexError({ kind: "unnamed", label: line!.label });
     const marked = statement?.line === args.line ? statement : null;
+    const label = marked?.voice ?? line!.label;
+    const name = recording.speakers.find((speaker) => speaker.label === label)?.name;
+    if (!name) throw new ConvexError({ kind: "unnamed", label });
     const sentence = tidy(marked?.sentence ?? line!.text.slice(0, LONGEST_SENTENCE), LONGEST_SENTENCE, "sentence");
     const saidAt = recording.saidAt ?? recording._creationTime;
-    // A second click must not pay a second time.
-    const same = ctx.db.query("checks").withIndex("by_recording", (q) => q.eq("recording", recording._id));
-    for await (const check of same) {
-      if (check.line === args.line && check.sentence === sentence && check.name === name && check.saidAt === saidAt && check.stage !== "failed" && check.stage !== "nothing") return check._id;
+    // A second click must not pay a second time. The newest check counts, as on the screen.
+    let rejected: string[] | undefined;
+    const checks = ctx.db.query("checks").withIndex("by_recording", (q) => q.eq("recording", recording._id)).order("desc");
+    for await (const check of checks) {
+      if (check.line !== args.line || check.sentence !== sentence || check.name !== name || check.saidAt !== saidAt) continue;
+      if (check.stage !== "failed" && check.stage !== "nothing") return check._id;
+      rejected = check.rejected;
+      break;
     }
     return await begin(ctx, {
       visitor,
@@ -79,7 +84,22 @@ export const checkLine = mutation({
       expiresAt: Math.min(Date.now() + KEPT_FOR, recording.expiresAt),
       seconds: line!.seconds,
       topic: marked?.topic,
+      rejected,
     });
+  },
+});
+
+/** The answer is about a namesake. Asks once more, without the people the visitor did not mean. */
+export const anotherPerson = mutation({
+  args: { visitorKey, check: v.id("checks") },
+  returns: v.id("checks"),
+  handler: async (ctx, args) => {
+    const { _id, person, stage, rejected = [], ...check } = own(await ctx.db.get("checks", args.check), requireVisitor(args.visitorKey));
+    if (!person || check.sample || (stage !== "done" && stage !== "nothing")) return _id;
+    const { visitor, recording, line, statement, sample, name, sentence, saidAt, seconds, expiresAt } = check;
+    // The topic of a marked sentence comes from the interview. Any other was worked out for the wrong person.
+    const topic = statement && check.topic;
+    return await begin(ctx, { visitor, recording, line, statement, sample, name, sentence, saidAt, seconds, topic, expiresAt, rejected: [...rejected, person.slug] });
   },
 });
 
@@ -105,8 +125,8 @@ export const stopWaiting = internalMutation({
   },
 });
 
-const shown = ({ _id, _creationTime, recording, line, statement, sample, name, sentence, saidAt, seconds, stage, failure, person, candidates, excerptsRead }: Doc<"checks">) => ({
-  _id, askedAt: _creationTime, recording, line, statement, sample, name, sentence, saidAt, seconds, stage, failure, person, candidates, excerptsRead,
+const shown = ({ _id, _creationTime, recording, line, statement, sample, name, sentence, saidAt, seconds, stage, failure, person, candidates, rejected, excerptsRead }: Doc<"checks">) => ({
+  _id, askedAt: _creationTime, recording, line, statement, sample, name, sentence, saidAt, seconds, stage, failure, person, candidates, rejected, excerptsRead,
 });
 
 /** One check with its quotes, oldest first. */

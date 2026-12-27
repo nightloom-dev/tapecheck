@@ -21,7 +21,7 @@ export const markRecording = internalAction({
       readThrough: last.order,
       statements: marks.statements.flatMap(({ line: number, ...mark }) => {
         const line = lines[number];
-        return line?.fresh ? [{ line: line._id, ...mark }] : [];
+        return line?.fresh ? [{ line: line._id, heard: line.label, ...mark }] : [];
       }),
       names: marks.names,
     });

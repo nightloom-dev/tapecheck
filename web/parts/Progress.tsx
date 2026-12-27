@@ -15,7 +15,8 @@ const FAILED = {
 } as const;
 
 /** Why there is no answer, and what helps. */
-function explainEnd({ stage, failure, name, person, sample, excerptsRead }: OpenCheck): readonly [string, string] {
+function explainEnd({ stage, failure, name, person, sample, rejected, excerptsRead }: OpenCheck): readonly [string, string] {
+  if (failure === "person" && rejected?.length) return [`No other ${name} in podcasts`, "Use the full name they appear under in podcasts."];
   if (failure === "person")
     return [`No podcasts with ${name}`, sample ? "This sample only has earlier interviews with Dana Whitlock. Try one of the sentences she says." : "Check the spelling, or use the name they appear under in podcasts."];
   if (stage === "failed") return FAILED[failure ?? "archive"];

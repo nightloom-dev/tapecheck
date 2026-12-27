@@ -40,10 +40,14 @@ export default defineSchema({
     .index("by_expiry", ["expiresAt"]),
 
   /** How far Claude has read a recording. Kept apart so that reading does not refresh the page. */
-  readings: defineTable({ recording: v.id("recordings"), readThrough: v.number(), scheduled: v.boolean() }).index(
-    "by_recording",
-    ["recording"],
-  ),
+  readings: defineTable({
+    recording: v.id("recordings"),
+    readThrough: v.number(),
+    /** Since when Claude has been asked to read. Empty when nobody is waiting for marks. */
+    askedAt: v.optional(v.number()),
+    /** A name for the visitor's network, for its share of the day's readings. */
+    network: v.optional(v.string()),
+  }).index("by_recording", ["recording"]),
 
   lines: defineTable({
     recording: v.id("recordings"),
@@ -61,6 +65,8 @@ export default defineSchema({
     topic: v.string(),
     /** The voice these words fit better than the one they were heard from. The visitor decides. */
     fits: v.optional(v.string()),
+    /** Whose words the visitor says they are. Only this sentence moves: the rest of its line may be somebody else's. */
+    voice: v.optional(v.string()),
   }).index("by_recording", ["recording"]),
 
   checks: defineTable({
@@ -78,6 +84,8 @@ export default defineSchema({
     failure: v.optional(failure),
     person: v.optional(person),
     candidates: v.optional(v.array(person)),
+    /** People with this name the visitor did not mean. */
+    rejected: v.optional(v.array(v.string())),
     excerptsRead: v.optional(v.number()),
     /** Credits by step, so a repeated step is counted once. */
     costs: v.record(v.string(), v.number()),
