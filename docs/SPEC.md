@@ -14,15 +14,17 @@ People who listen to long interviews, journalists, and hosts preparing for a gue
 ## What a person can do
 
 1. **Listen.** Share a browser tab, use the microphone, or open an audio file. Lines appear as people speak, with a
-   label for each speaker. Audio goes from the browser straight to AssemblyAI and is never stored by TapeCheck.
+   label for each speaker. Audio goes from the browser straight to AssemblyAI and is never stored by TapeCheck. An older
+   recording gets its own date, and "earlier" is counted from that day.
 2. **Name the speakers.** TapeCheck suggests a name when it hears one. The person confirms or types it.
 3. **Pick a sentence.** Sentences that can be checked are marked. Any other line can be checked too.
 4. **Check the tape.** The check runs in visible stages: finding the person, searching the tape, reading the excerpts.
    When several people share the name, it stops and asks which one.
-5. **Read then and now.** Both statements, the lines around the earlier one, the other earlier mentions by date, and a
-   link to each original episode.
-6. **Type instead of listening.** A name and a sentence are enough.
-7. **Try the sample.** An invented interview with invented people runs through the same steps and says so.
+5. **Read then and now.** Both statements, the lines around the earlier one and the other earlier mentions by date. The one
+   that opens first links to the original episode, the others to their page in the podcast archive.
+6. **Type instead of listening.** A name, a sentence and the day it was said.
+7. **Try the sample.** An invented interview with invented people is replayed line by line, runs through the same steps and
+   says so.
 
 ## Acceptance
 
@@ -33,16 +35,18 @@ People who listen to long interviews, journalists, and hosts preparing for a gue
 | AC-3 | Listening to a tab, a microphone or a file shows labelled lines while the person speaks, and marks checkable sentences. |
 | AC-4 | A check survives a server restart, and a retried step does not pay the archive twice. |
 | AC-5 | One visitor cannot read another visitor's recordings or checks. |
-| AC-6 | Archive text and transcripts are erased 24 hours after they were made. |
+| AC-6 | Archive text and transcripts are erased 24 hours after they were made, and a check goes together with its interview. |
 | AC-7 | The day's archive spending cannot pass its limit, also when many checks start at once. |
 | AC-8 | The sample works from start to finish without archive credits. |
 | AC-9 | Everything works at 390 px wide, with a keyboard, and passes axe. |
 | AC-10 | No screen calls a transcript exact, and no screen judges the speaker. |
+| AC-11 | What one visitor, one network, one recording and one day can spend on Claude and on transcription has a limit. |
+| AC-12 | A lost connection loses no words that were already on the screen. |
 
 ## Rules that come from the archive's terms
 
 - Archive results are shown only to the visitor who asked, in answer to that request. Another request searches again.
-- Each quote stands next to its show, episode, host and a working link to the original.
+- Each quote stands next to its show, episode, host and a working link to its source.
 - Only a few lines around a quote are shown. TapeCheck does not replace listening to the episode.
 - Nothing suggests that a show or a guest supports TapeCheck.
 - Transcripts are called machine transcripts that may contain errors.

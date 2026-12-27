@@ -16,7 +16,7 @@ export function TimeLine({ mentions, picked, pick, saidAt, sentence, from }: { m
     <section className="time" aria-labelledby={`${name}title`}>
       <header>
         <h2 id={`${name}title`}>{mentionsFound(count)}</h2>
-        <p className="mute">{count === 1 ? "There may be more: not every podcast is in the archive." : "AI chose which one opens first. Pick any row to compare it."}</p>
+        <p className="mute">{count === 1 ? "There may be more: not every podcast is in the archive." : "AI chose which opens first. Pick any row."}</p>
         <ol className="scale" data-many={ticks.length > 5} aria-hidden="true">
           {ticks.map((tick) => (
             <li key={tick.at} style={place(tick.at)}>
