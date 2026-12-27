@@ -1,9 +1,10 @@
 import { v } from "convex/values";
 import { findSentence } from "../../core/quotes";
+import { SAMPLE_INTERVIEW } from "../../core/sample";
 import { NOBODY } from "../../core/turns";
 import { internal } from "../_generated/api";
-import type { Doc } from "../_generated/dataModel";
-import { internalMutation, internalQuery, mutation, type MutationCtx } from "../_generated/server";
+import type { Doc, Id } from "../_generated/dataModel";
+import { internalMutation, internalQuery, mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { own, requireVisitor, visitorKey } from "../visitors/access";
 import { mayHear, mayRead } from "../visitors/limits";
 
@@ -16,15 +17,31 @@ const LONGEST_LINE = 4000;
 /** Claude reads new lines in groups, at most this often. The first group is small, so the first marks come soon. */
 const READ_EVERY = 15_000;
 const FIRST_READ = 4_000;
+
+/** The sample is an interview played fast. */
+const SAMPLE_LINE_EVERY = 900;
+const SAMPLE_FIRST_READ = 3_000;
+const SAMPLE_READ_EVERY = 1_000;
+
+const waitToRead = ({ source }: Doc<"recordings">, { readThrough }: Doc<"readings">) => {
+  const [first, next] = source === "sample" ? [SAMPLE_FIRST_READ, SAMPLE_READ_EVERY] : [FIRST_READ, READ_EVERY];
+  return readThrough < 0 ? first : next;
+};
 const CONTEXT = 4;
 const CONTEXT_LENGTH = 400;
 const AT_ONCE = 40;
 
 const recording = v.id("recordings");
 
-async function readAfter(ctx: MutationCtx, reading: Doc<"readings">, wait: number) {
+const readingOf = (ctx: QueryCtx, id: Id<"recordings">) =>
+  ctx.db
+    .query("readings")
+    .withIndex("by_recording", (q) => q.eq("recording", id))
+    .unique();
+
+async function readSoon(ctx: MutationCtx, row: Doc<"recordings">, reading: Doc<"readings">) {
   const scheduled = await mayRead(ctx, reading.recording);
-  if (scheduled) await ctx.scheduler.runAfter(wait, internal.listening.marking.markRecording, { recording: reading.recording });
+  if (scheduled) await ctx.scheduler.runAfter(waitToRead(row, reading), internal.listening.marking.markRecording, { recording: reading.recording });
   await ctx.db.patch("readings", reading._id, { scheduled });
 }
 
@@ -46,12 +63,24 @@ export const add = mutation({
     if (label !== NOBODY && !row.speakers.some((speaker) => speaker.label === label) && row.speakers.length < MOST_SPEAKERS) {
       await ctx.db.patch("recordings", row._id, { speakers: [...row.speakers, { label }] });
     }
-    const reading = await ctx.db
-      .query("readings")
-      .withIndex("by_recording", (q) => q.eq("recording", row._id))
-      .unique();
-    if (reading && !reading.scheduled) await readAfter(ctx, reading, reading.readThrough < 0 ? FIRST_READ : READ_EVERY);
+    const reading = await readingOf(ctx, row._id);
+    if (reading && !reading.scheduled) await readSoon(ctx, row, reading);
     return null;
+  },
+});
+
+/** Says the next line of the sample. */
+export const replay = internalMutation({
+  args: { recording, order: v.number() },
+  handler: async (ctx, args) => {
+    const row = await ctx.db.get("recordings", args.recording);
+    const reading = await readingOf(ctx, args.recording);
+    const [seconds, label, text] = SAMPLE_INTERVIEW.lines[args.order]!;
+    if (!row || !reading) return;
+    await ctx.db.insert("lines", { recording: row._id, order: args.order, label, seconds, text });
+    if (!reading.scheduled) await readSoon(ctx, row, reading);
+    if (args.order + 1 === SAMPLE_INTERVIEW.lines.length) await ctx.db.patch("recordings", row._id, { finished: true });
+    else await ctx.scheduler.runAfter(SAMPLE_LINE_EVERY, internal.listening.lines.replay, { recording: row._id, order: args.order + 1 });
   },
 });
 
@@ -59,10 +88,7 @@ export const add = mutation({
 export const takeUnread = internalQuery({
   args: { recording },
   handler: async (ctx, args) => {
-    const reading = await ctx.db
-      .query("readings")
-      .withIndex("by_recording", (q) => q.eq("recording", args.recording))
-      .unique();
+    const reading = await readingOf(ctx, args.recording);
     if (!reading) return [];
     const lines = await ctx.db
       .query("lines")
@@ -81,10 +107,7 @@ export const saveMarks = internalMutation({
   args: { recording, readThrough: v.number(), statements: v.array(found), names: v.array(v.object({ label: v.string(), name: v.string() })) },
   handler: async (ctx, args) => {
     const row = await ctx.db.get("recordings", args.recording);
-    const reading = await ctx.db
-      .query("readings")
-      .withIndex("by_recording", (q) => q.eq("recording", args.recording))
-      .unique();
+    const reading = await readingOf(ctx, args.recording);
     if (!row || !reading) return;
     const checks = await ctx.db
       .query("checks")
@@ -110,6 +133,6 @@ export const saveMarks = internalMutation({
       .withIndex("by_recording_and_order", (q) => q.eq("recording", row._id).gt("order", args.readThrough))
       .first();
     await ctx.db.patch("readings", reading._id, { readThrough: args.readThrough, scheduled: false });
-    if (next) await readAfter(ctx, reading, READ_EVERY);
+    if (next) await readSoon(ctx, row, { ...reading, readThrough: args.readThrough });
   },
 });

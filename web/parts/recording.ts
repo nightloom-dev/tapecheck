@@ -7,9 +7,13 @@ export type Line = Recording["lines"][number];
 /** What was picked to check: a marked sentence, or a whole line. */
 export type Picked = { line: Line; statement?: Recording["statements"][number] };
 
-export const voice = (row: Recording, label: string) => row.speakers.find((speaker) => speaker.label === label)?.name ?? (label === NOBODY ? "Unclear" : `Voice ${label}`);
+export const nameOf = (row: Recording, label: string) => row.speakers.find((speaker) => speaker.label === label)?.name;
+export const voice = (row: Recording, label: string) => nameOf(row, label) ?? (label === NOBODY ? "Unclear" : `Voice ${label}`);
 
 const plain = (text: string) => text.replace(/\s+/g, " ").trim();
-/** The newest check of the picked words. */
+/** The newest check of the picked words. After a new name or a new day the old answer is about something else. */
 export const checkOf = (row: Recording, { line, statement }: Picked) =>
-  row.checks.findLast((check) => check.line === line._id && check.sentence === plain(statement?.sentence ?? line.text.slice(0, 600)));
+  row.checks.findLast(
+    (check) =>
+      check.line === line._id && check.saidAt === row.saidAt && check.name === nameOf(row, line.label) && check.sentence === plain(statement?.sentence ?? line.text.slice(0, 600)),
+  );

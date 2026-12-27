@@ -15,24 +15,25 @@ export const wordsOf = ({ lines, quote }: Mention) =>
 /** Both sides are set in one size, so neither looks more important. Long words make it the smaller one. */
 export const areShort = (sentence: string, mentions: Mention[]) => [sentence, ...mentions.map(wordsOf)].every((words) => words.length <= 140);
 
-/** Which mention is next to today's words. Starts with the one that answers best. */
+/** Which mention is next to the later words. Starts with the one that answers best. */
 export function usePicked(mentions: Mention[]): [number, (index: number) => void] {
   const [picked, pick] = useState<number | null>(null);
   const main = Math.max(0, mentions.findIndex((mention) => mention.quote.main));
-  return [picked !== null && picked < mentions.length ? picked : main, pick];
+  return [picked !== null && picked < mentions.length ? picked : main, (index) => mentions[index] && pick(index)];
 }
 
+/** At the ends a button stays where it is and does nothing: a disabled one would drop the keyboard focus. */
 export function Steps({ picked, pick, count }: { picked: number; pick: (index: number) => void; count: number }) {
   if (count < 2) return null;
   return (
     <div className="steps" role="group" aria-label="Earlier mentions">
-      <button className="btn" onClick={() => pick(picked - 1)} disabled={picked === 0} aria-label="Previous mention">
+      <button className="btn" onClick={() => pick(picked - 1)} aria-disabled={picked === 0} aria-label="Previous mention">
         <Arrow left />
       </button>
       <span aria-live="polite">
         {picked + 1} of {count}
       </span>
-      <button className="btn" onClick={() => pick(picked + 1)} disabled={picked === count - 1} aria-label="Next mention">
+      <button className="btn" onClick={() => pick(picked + 1)} aria-disabled={picked === count - 1} aria-label="Next mention">
         <Arrow />
       </button>
     </div>
@@ -81,7 +82,7 @@ function Source({ mention, sample }: { mention: Mention; sample: boolean }) {
         <p className="mute">Invented show, nothing to play. It is said at {timecode(seconds)}.</p>
       ) : (
         <a className="btn" href={mention.original ? linkAtMoment(mention.original, seconds) : mention.link} target="_blank" rel="noreferrer">
-          Listen at {timecode(seconds)}
+          {mention.original ? `Listen at ${timecode(seconds)}` : `Open at ${timecode(seconds)} in the podcast archive`}
         </a>
       )}
     </div>

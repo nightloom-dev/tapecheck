@@ -10,14 +10,16 @@ You get both statements side by side, each with its date, and a link to the epis
 
 There is no verdict and no score. People learn, and facts change between two dates. You decide what the difference means.
 
-The people and the shows in the picture are invented. "Try the sample" on the first screen opens the same interview.
+The people and the shows in the picture are invented. "Try the sample" on the first screen replays the
+same interview.
 
 ## How a check works
 
 1. **Find the person.** The name becomes one person in the podcast archive. If several people share it, TapeCheck asks which one.
 2. **Search earlier podcasts.** First everything that person said on the subject, then the show where they speak most.
 3. **Read what they said.** Claude gets numbered lines and answers with line numbers. The words on the screen are copied by
-   code from those lines, and a line spoken by someone else is dropped. A model cannot invent a quote here.
+   code from those lines, and a line spoken by someone else is dropped. A model cannot invent a quote here. Claude also
+   chooses which mention opens first. That is a choice, not a finding, so all the others are one click away.
 
 A check is a durable workflow: it survives a restart, and a repeated step does not pay for the same search twice.
 
@@ -27,14 +29,17 @@ A check is a durable workflow: it survives a restart, and a repeated step does n
   the daily credit budget, and the clean-up every 15 minutes. It also serves the site.
 - **[AssemblyAI](https://www.assemblyai.com/)**: streaming transcription with speaker labels. Sound goes from the browser straight
   to AssemblyAI with a short-lived token, and TapeCheck never stores it.
-- **[Firecrawl](https://www.firecrawl.dev/)**: search across podcast transcripts, by person and by subject.
+- **[Firecrawl](https://www.firecrawl.dev/)**: search across podcast transcripts, by person and by subject. The archive
+  behind it is Particle, reached through Firecrawl.
 - **[Claude](https://platform.claude.com/)**: marks the sentences worth checking and points at the earlier ones.
 
 ## What it does not promise
 
 Transcripts are made by machines and may contain errors, so every quote links to the original. Not every podcast is in the
-archive: finding nothing does not mean that nothing was said. Everything is erased after 24 hours, and only the browser that
-made a check can open it. To have something removed sooner, open an issue.
+archive: finding nothing does not mean that nothing was said.
+
+Results are answers to one person's question, not a new archive. That is why everything is erased after 24 hours, only the
+browser that made a check can open it, and there is no button to share it. To have something removed sooner, open an issue.
 
 ## Run it
 

@@ -30,7 +30,7 @@ a { color: inherit; text-decoration: underline; text-decoration-color: var(--edg
   transition: transform var(--fast) var(--ease);
 }
 .btn:active { transform: scale(0.98); }
-.btn:disabled { color: var(--ink-3); border-color: var(--line-2); cursor: default; transform: none; }
+.btn:is(:disabled, [aria-disabled="true"]) { color: var(--ink-3); border-color: var(--line-2); cursor: default; transform: none; }
 .btn.first { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .btn.first:disabled { background: var(--ink-3); border-color: var(--ink-3); }
 .btn:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
@@ -48,7 +48,7 @@ textarea { display: block; resize: none; field-sizing: content; max-height: 224p
 
 @media (hover: hover) {
   a:hover, .link:hover, summary:hover { text-decoration-color: var(--ink); }
-  .btn:not(:disabled):hover { background: var(--raise); border-color: var(--ink); }
+  .btn:not(:disabled, [aria-disabled="true"]):hover { background: var(--raise); border-color: var(--ink); }
   .btn.first:not(:disabled):hover { background: var(--ink-2); border-color: var(--ink-2); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

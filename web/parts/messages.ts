@@ -1,4 +1,5 @@
 import { ConvexError } from "convex/values";
+import type { Doc } from "../../convex/_generated/dataModel";
 import { SoundError, type SoundProblem } from "../audio/sound";
 
 const SOUND: Record<SoundProblem, string> = {
@@ -13,21 +14,23 @@ const minutes = (milliseconds: number) => {
   return count < 90 ? `${count} minute${count === 1 ? "" : "s"}` : `${Math.round(count / 60)} hours`;
 };
 
+export const USED_UP = "Today's real checks are used up. They come back at midnight UTC. The sample interview works now.";
+
 /** Says what went wrong and what to do about it. */
 export function explain(error: unknown): string {
   if (error instanceof SoundError) return SOUND[error.problem];
   const data = error instanceof ConvexError ? (error.data as { kind?: string; field?: string; retryAfter?: number }) : {};
-  if (data.kind === "input") return data.field === "name" ? "Type the person's full name." : "Type one sentence, up to 600 characters.";
+  if (data.kind === "input")
+    return { name: "Type the person's full name.", date: "Pick the day it was said. It cannot be in the future." }[data.field ?? ""] ?? "Type one sentence, up to 600 characters.";
   if (data.kind === "limit") return `You have reached the limit for now. Try again in ${minutes(data.retryAfter ?? 0)}.`;
-  if (data.kind === "credits") return "Today's searches are used up. The sample still works, and real checks come back at midnight UTC.";
+  if (data.kind === "credits") return USED_UP;
   if (data.kind === "unnamed") return "Name the speaker first. The search needs a full name.";
   if (data.kind === "transcription") return "Transcription is not available right now. You can still type a sentence.";
   if (data.kind === "missing") return "This page is no longer here. Everything is erased after 24 hours, and only the browser that made it can open it.";
   return "Something went wrong on our side. Try again.";
 }
 
-/** What the state of a check is called in lists. */
-export const CHECK_NAMES = {
+const CHECK_NAMES = {
   finding: "Checking",
   asking: "Needs your answer",
   searching: "Checking",
@@ -36,3 +39,8 @@ export const CHECK_NAMES = {
   nothing: "Nothing found",
   failed: "Stopped",
 } as const;
+
+/** What the state of a check is called in lists. */
+export const checkName = ({ stage, failure }: Pick<Doc<"checks">, "stage" | "failure">) => (failure === "person" ? "Not found" : CHECK_NAMES[stage]);
+
+export const mentionsFound = (count: number) => (count === 1 ? "1 earlier mention" : `${count} earlier mentions`);

@@ -31,6 +31,8 @@ export default defineSchema({
     title: v.string(),
     source: v.union(v.literal("tab"), v.literal("microphone"), v.literal("file"), v.literal("sample")),
     speakers: v.array(speaker),
+    /** The day it was recorded, when that is not the day it was played here. */
+    saidAt: v.optional(v.number()),
     finished: v.boolean(),
     expiresAt: v.number(),
   })
@@ -63,6 +65,7 @@ export default defineSchema({
     visitor: v.string(),
     recording: v.optional(v.id("recordings")),
     line: v.optional(v.id("lines")),
+    statement: v.optional(v.id("statements")),
     sample: v.boolean(),
     name: v.string(),
     sentence: v.string(),

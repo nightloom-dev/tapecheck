@@ -1,9 +1,9 @@
 import { ConvexError, v } from "convex/values";
-import { KEPT_FOR } from "../../core/dates";
+import { HOUR, KEPT_FOR } from "../../core/dates";
 import { SAMPLE_INTERVIEW } from "../../core/sample";
 import { internal } from "../_generated/api";
 import { mutation, query } from "../_generated/server";
-import { own, requireVisitor, visitorKey } from "../visitors/access";
+import { own, requireDay, requireVisitor, visitorKey } from "../visitors/access";
 import { takeTurn } from "../visitors/limits";
 import { MOST_LINES } from "./lines";
 
@@ -28,25 +28,32 @@ export const start = mutation({
   },
 });
 
-/** The invented interview. Its words are ready, everything after them is done as for a real recording. */
+/** The invented interview. Its words are ready and arrive one by one, everything after that is done as for a real recording.
+ *  A visitor has one sample at a time and comes back to it. */
 export const startSample = mutation({
   args: { visitorKey },
   returns: recording,
   handler: async (ctx, args) => {
     const visitor = requireVisitor(args.visitorKey);
+    const recent = await ctx.db
+      .query("recordings")
+      .withIndex("by_visitor", (q) => q.eq("visitor", visitor))
+      .order("desc")
+      .take(20);
+    const open = recent.find((row) => row.source === "sample" && row.expiresAt > Date.now() + HOUR);
+    if (open) return open._id;
     await takeTurn(ctx, "sampleCheck", visitor);
-    const { title, show, speakers, lines } = SAMPLE_INTERVIEW;
+    const { title, show, speakers } = SAMPLE_INTERVIEW;
     const id = await ctx.db.insert("recordings", {
       visitor,
       title: `${title}, ${show}`,
       source: "sample",
       speakers: speakers.map((speaker) => ({ ...speaker })),
-      finished: true,
+      finished: false,
       expiresAt: Date.now() + KEPT_FOR,
     });
-    for (const [order, [seconds, label, text]] of lines.entries()) await ctx.db.insert("lines", { recording: id, order, label, seconds, text });
-    await ctx.db.insert("readings", { recording: id, readThrough: -1, scheduled: true });
-    await ctx.scheduler.runAfter(0, internal.listening.marking.markRecording, { recording: id });
+    await ctx.db.insert("readings", { recording: id, readThrough: -1, scheduled: false });
+    await ctx.scheduler.runAfter(0, internal.listening.lines.replay, { recording: id, order: 0 });
     return id;
   },
 });
@@ -60,6 +67,17 @@ export const nameSpeaker = mutation({
     if (name.length < 3 || name.length > 80) throw new ConvexError({ kind: "input", field: "name" });
     const speakers = row.speakers.map((speaker) => (speaker.label === args.label ? { ...speaker, name } : speaker));
     await ctx.db.patch("recordings", row._id, { speakers });
+    return null;
+  },
+});
+
+/** An older interview has its own day, and "earlier" is counted from it. */
+export const setDate = mutation({
+  args: { visitorKey, recording, saidAt: v.number() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const row = own(await ctx.db.get("recordings", args.recording), requireVisitor(args.visitorKey));
+    if (row.source !== "sample") await ctx.db.patch("recordings", row._id, { saidAt: requireDay(args.saidAt) });
     return null;
   },
 });
@@ -96,11 +114,12 @@ export const open = query({
       title: row.title,
       source: row.source,
       startedAt: row._creationTime,
+      saidAt: row.saidAt ?? row._creationTime,
       finished: row.finished,
       speakers: row.speakers,
       lines: lines.map(({ _id, label, seconds, text }) => ({ _id, label, seconds, text })),
       statements: statements.map(({ _id, line, sentence }) => ({ _id, line, sentence })),
-      checks: checks.map(({ _id, line, sentence, stage }) => ({ _id, line, sentence, stage })),
+      checks: checks.map(({ _id, line, name, sentence, saidAt, stage, failure }) => ({ _id, line, name, sentence, saidAt, stage, failure })),
     };
   },
 });
@@ -113,6 +132,14 @@ export const mine = query({
       .withIndex("by_visitor", (q) => q.eq("visitor", requireVisitor(args.visitorKey)))
       .order("desc")
       .take(10);
-    return rows.map(({ _id, _creationTime, title, source, finished }) => ({ _id, startedAt: _creationTime, title, source, finished }));
+    return Promise.all(
+      rows.map(async ({ _id, _creationTime, title, source, finished }) => {
+        const checks = await ctx.db
+          .query("checks")
+          .withIndex("by_recording", (q) => q.eq("recording", _id))
+          .take(50);
+        return { _id, startedAt: _creationTime, title, source, finished, checks: checks.length };
+      }),
+    );
   },
 });

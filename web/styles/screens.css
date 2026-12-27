@@ -54,7 +54,7 @@
 .when { padding-left: var(--gutter); }
 .what { padding-inline: var(--s16); }
 .when > *, .what > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.what .words { font-size: var(--t16); line-height: var(--l16); }
+.what .words { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: var(--t16); line-height: var(--l16); white-space: normal; }
 .plot { position: relative; margin-right: var(--gutter); border-right: 1px solid var(--ink); }
 .plot i { position: absolute; left: calc(var(--at) * 100%); inset-block: 0; width: 1px; background: var(--line); }
 .mark { position: absolute; left: calc(var(--at) * 100%); right: 0; top: 50%; height: 1px; background: var(--line-2); }
