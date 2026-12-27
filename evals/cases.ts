@@ -195,8 +195,9 @@ export const HARD: Case[] = [
   },
 ];
 
-/** Interviews as they are heard. `true` marks a line with a position that can be compared with the past. */
-export const HEARD: { lines: [label: string, text: string, check: boolean][]; names: Record<string, string> }[] = [
+/** Interviews as they are heard. `true` marks a line with a position that can be compared with the past. A letter in its
+ *  place does the same and says whose words they are, although they were heard from another voice. */
+export const HEARD: { lines: [label: string, text: string, check: boolean | string][]; names: Record<string, string> }[] = [
   {
     names: { B: "Nora Quill" },
     lines: [
@@ -252,6 +253,40 @@ export const HEARD: { lines: [label: string, text: string, check: boolean][]; na
       ["B", "I have never eaten meat before a race, and I never will.", true],
       ["A", "The record was two hours and six minutes.", false],
       ["B", "Two hours, six minutes and eleven seconds.", false],
+    ],
+  },
+  {
+    names: { B: "Nora Quill" },
+    lines: [
+      ["A", "My guest today is Nora Quill, who runs a small design studio.", false],
+      ["B", "Thank you for having me.", false],
+      ["A", "Nora, what do you tell people who want to work from home?", false],
+      ["B", "I think every company should have its people in the office five days a week.", true],
+      ["A", "That will make some people angry.", false],
+      ["A", "It will. And we will never hire anyone who works only from home.", "B"],
+      ["A", "What about money? Is it a secret in your studio?", false],
+      ["A", "No, salaries should be public in every company, and ours are.", "B"],
+    ],
+  },
+  {
+    names: {},
+    lines: [
+      ["A", "You have coached for thirty years. Do children start too early?", false],
+      ["B", "Much too early, yes.", false],
+      ["?", "No child should play in a league before the age of ten.", "B"],
+      ["A", "Not even for fun?", false],
+      ["A", "For fun, always. But I will never put a table on the wall for eight-year-olds.", "B"],
+      ["B", "And what do the parents say to that?", false],
+      ["A", "They shout, and then they thank me.", false],
+    ],
+  },
+  {
+    names: {},
+    lines: [
+      ["A", "I think you are wrong about the trams.", false],
+      ["B", "Then we disagree. I think public transport should be free for everyone.", true],
+      ["A", "And I think free trams would ruin this city.", true],
+      ["B", "We have had this fight for years.", false],
     ],
   },
 ];

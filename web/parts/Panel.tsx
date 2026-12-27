@@ -8,7 +8,8 @@ import { visitorKey } from "../visitor";
 import { Steps, Then, usePicked } from "./mention";
 import { mentionsFound } from "./messages";
 import { type OpenCheck, Progress } from "./Progress";
-import { checkOf, type Picked, type Recording, voice } from "./recording";
+import { NOBODY } from "../../core/turns";
+import { checkOf, isUnsure, type Picked, type Recording, voice } from "./recording";
 import { TimeLine } from "./TimeLine";
 import { useTask } from "./useTask";
 
@@ -18,7 +19,7 @@ type Props = { row: Recording; picked: Picked | null; busy: boolean; problem: st
 export function Panel({ row, picked, busy, problem, start, close }: Props) {
   return (
     <aside className="panel" aria-label="Check" tabIndex={-1}>
-      {picked ? <Sentence key={picked.statement?._id ?? picked.line._id} {...{ row, picked, busy, problem, start, close }} /> : <Hint row={row} />}
+      {picked ? <Sentence key={picked.line._id} {...{ row, picked, busy, problem, start, close }} /> : <Hint row={row} />}
     </aside>
   );
 }
@@ -70,6 +71,7 @@ function Sentence({ row, picked, busy, problem, start, close }: Props & { picked
           Close
         </button>
         <blockquote className="words">{statement?.sentence ?? line.text}</blockquote>
+        {row.source !== "sample" && !isUnsure(picked) && <SaidBy row={row} picked={picked} />}
       </div>
       <p className="unseen" role="status">
         {check?.stage === "done" && `${mentionsFound(check.quotes.length)} found`}
@@ -79,6 +81,8 @@ function Sentence({ row, picked, busy, problem, start, close }: Props & { picked
           <p role="alert">{problem}</p>
           {again}
         </div>
+      ) : isUnsure(picked) ? (
+        <WhoSaidIt row={row} picked={picked} start={start} />
       ) : !speaker?.name ? (
         <div className="state">
           <h2>Who is {voice(row, line.label)}?</h2>
@@ -87,7 +91,7 @@ function Sentence({ row, picked, busy, problem, start, close }: Props & { picked
           {row.source !== "sample" && <RecordedOn row={row} />}
         </div>
       ) : check?.stage === "done" ? (
-        <Answer check={check} />
+        <Answer key={check._id} check={check} />
       ) : check ? (
         <Progress check={check} retry={check.failure === "person" ? rename : check.stage === "failed" && again} />
       ) : known || busy ? null : (
@@ -98,6 +102,65 @@ function Sentence({ row, picked, busy, problem, start, close }: Props & { picked
         </div>
       )}
     </>
+  );
+}
+
+const SOMEONE_ELSE = "someone else";
+
+const useVoice = (picked: Picked) => {
+  const setVoice = useMutation(api.listening.lines.setVoice);
+  const { problem, run } = useTask();
+  const say = (label: string, then?: () => void) =>
+    run(async () => {
+      await setVoice({ visitorKey, line: picked.line._id, label: label === SOMEONE_ELSE ? undefined : label });
+      then?.();
+    });
+  return { problem, say };
+};
+
+/** Voices get mixed up, and nobody may be given the words of another person. */
+function SaidBy({ row, picked }: { row: Recording; picked: Picked }) {
+  const { problem, say } = useVoice(picked);
+  return (
+    <label className="said small mute">
+      Said by
+      <select value={picked.line.label} onChange={({ currentTarget }) => void say(currentTarget.value)}>
+        {row.speakers.map(({ label }) => (
+          <option key={label} value={label}>
+            {voice(row, label)}
+          </option>
+        ))}
+        <option value={SOMEONE_ELSE}>Someone else</option>
+      </select>
+      <span role="alert">{problem}</span>
+    </label>
+  );
+}
+
+function WhoSaidIt({ row, picked, start }: Pick<Props, "row" | "start"> & { picked: Picked }) {
+  const { line, statement } = picked;
+  const { problem, say } = useVoice(picked);
+  const likely = statement?.fits;
+  return (
+    <div className="state">
+      <h2>Who said this?</h2>
+      <p className="mute">
+        {line.label === NOBODY ? "It was too short to recognise the voice." : `It was heard as ${voice(row, line.label)}, but the words fit ${voice(row, likely!)} better.`}
+      </p>
+      <div className="acts">
+        {row.speakers
+          .toSorted((a, b) => Number(b.label === likely) - Number(a.label === likely))
+          .map(({ label, name }) => (
+            <button key={label} className="btn" onClick={() => void say(label, () => name && start(picked))}>
+              {voice(row, label)}
+            </button>
+          ))}
+        <button className="btn" onClick={() => void say(SOMEONE_ELSE)}>
+          Someone else
+        </button>
+      </div>
+      <p role="alert">{problem}</p>
+    </div>
   );
 }
 

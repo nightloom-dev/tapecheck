@@ -38,7 +38,7 @@ a { color: inherit; text-decoration: underline; text-decoration-color: var(--edg
 .link, summary { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 4px; cursor: pointer; }
 summary { width: fit-content; list-style: none; }
 summary::-webkit-details-marker { display: none; }
-input:not([type="radio"], [type="file"]), textarea {
+input:not([type="radio"], [type="file"]), textarea, select {
   width: 100%; min-height: var(--control); padding: 7px 15px; border: 1px solid var(--edge); border-radius: 2px;
   background: var(--lane); color: var(--ink); font: inherit; caret-color: var(--ink);
 }

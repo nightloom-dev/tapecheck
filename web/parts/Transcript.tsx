@@ -26,11 +26,9 @@ export function Transcript({ row, picked, pick, speaking }: Props) {
                 {piece.mark && <mark>{piece.mark.sentence}</mark>}
                 {piece.after}
               </p>
-              {line.label !== NOBODY && (
-                <button className="btn" aria-pressed={on} aria-label={`${state}: ${piece.mark?.sentence ?? line.text}`} onClick={() => pick(one)}>
-                  {state}
-                </button>
-              )}
+              <button className="btn" aria-pressed={on} aria-label={`${state}: ${piece.mark?.sentence ?? line.text}`} onClick={() => pick(one)}>
+                {state}
+              </button>
             </Piece>
           );
         }),

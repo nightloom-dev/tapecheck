@@ -21,8 +21,8 @@ const limiter = new RateLimiter(components.rateLimiter, {
   allRecordings: { kind: "fixed window", rate: 40, period: DAY },
   allTokens: { kind: "fixed window", rate: 60, period: DAY },
   allReadings: { kind: "fixed window", rate: 1500, period: DAY },
-  // Twenty minutes of fast talk are 25,000 characters and 80 readings.
-  readings: { kind: "fixed window", rate: 90, period: DAY },
+  // Twenty minutes of fast talk are 25,000 characters and 150 readings.
+  readings: { kind: "fixed window", rate: 160, period: DAY },
   characters: { kind: "fixed window", rate: 60_000, period: DAY },
 });
 

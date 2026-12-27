@@ -59,6 +59,8 @@ export default defineSchema({
     line: v.id("lines"),
     sentence: v.string(),
     topic: v.string(),
+    /** The voice these words fit better than the one they were heard from. The visitor decides. */
+    fits: v.optional(v.string()),
   }).index("by_recording", ["recording"]),
 
   checks: defineTable({
