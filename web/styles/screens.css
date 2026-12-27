@@ -73,6 +73,7 @@
 }
 @container (min-width: 480px) and (max-width: 899px) {
   .time > header, .row { grid-template-columns: 208px minmax(0, 1fr); }
+  .time > header { align-items: baseline; }
   .time > header p { padding: var(--s8) var(--gutter) 0 0; }
   .scale { grid-column: 2; height: 32px; }
   .when { grid-row: 1 / 3; }
@@ -98,7 +99,7 @@
 .ask { display: grid; grid-template-columns: 128px minmax(0, 1fr); align-items: start; gap: var(--s8) var(--s16); margin-top: var(--s8); padding-top: var(--s8); border-top: 1px solid var(--line); }
 .ask label { padding-top: var(--s8); font-weight: var(--strong); }
 .ask .acts { grid-column: 2; }
-.mine a { display: grid; grid-template-columns: 56px minmax(0, 1fr) minmax(0, 4fr) max-content; gap: var(--s16); align-items: baseline; padding: var(--s8) var(--gutter); border-top: 1px solid var(--line); text-decoration: none; }
+.mine a { display: grid; grid-template-columns: 80px minmax(0, 1fr) minmax(0, 4fr) max-content; gap: var(--s16); align-items: baseline; padding: var(--s8) var(--gutter); border-top: 1px solid var(--line); text-decoration: none; }
 .mine a > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: none; }
 @media (hover: hover) { .mine a:hover { background: var(--raise); } }
 .notes { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: var(--s40); border-block: 1px solid var(--line); }
