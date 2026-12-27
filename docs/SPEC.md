@@ -1,0 +1,53 @@
+# TapeCheck: what it is
+
+You listen to a podcast. The guest says something you can check. TapeCheck finds what the same person said about the
+same thing in earlier podcasts and puts the two statements side by side: then and now, each with its date, show,
+episode, host and a link to the original.
+
+There is no verdict. The product never says that someone lied or changed their mind, and never scores a person.
+The listener reads both statements and decides.
+
+## Who it is for
+
+People who listen to long interviews, journalists, and hosts preparing for a guest.
+
+## What a person can do
+
+1. **Listen.** Share a browser tab, use the microphone, or open an audio file. Lines appear as people speak, with a
+   label for each speaker. Audio goes from the browser straight to AssemblyAI and is never stored by TapeCheck.
+2. **Name the speakers.** TapeCheck suggests a name when it hears one. The person confirms or types it.
+3. **Pick a sentence.** Sentences that can be checked are marked. Any other line can be checked too.
+4. **Check the tape.** The check runs in visible stages: finding the person, searching the tape, reading the excerpts.
+   When several people share the name, it stops and asks which one.
+5. **Read then and now.** Both statements, the lines around the earlier one, the other earlier mentions by date, and a
+   link to each original episode.
+6. **Type instead of listening.** A name and a sentence are enough.
+7. **Try the sample.** An invented interview with invented people runs through the same steps and says so.
+
+## Acceptance
+
+| Id | It works when |
+| --- | --- |
+| AC-1 | A name and a sentence lead to an earlier statement by that person with date, show, episode and a link, or to a plain "nothing found". |
+| AC-2 | Every earlier quote on screen is copied by code from the archive's lines and was spoken by the named person. The model only points at line numbers. |
+| AC-3 | Listening to a tab, a microphone or a file shows labelled lines while the person speaks, and marks checkable sentences. |
+| AC-4 | A check survives a server restart, and a retried step does not pay the archive twice. |
+| AC-5 | One visitor cannot read another visitor's recordings or checks. |
+| AC-6 | Archive text and transcripts are erased 24 hours after they were made. |
+| AC-7 | The day's archive spending cannot pass its limit, also when many checks start at once. |
+| AC-8 | The sample works from start to finish without archive credits. |
+| AC-9 | Everything works at 390 px wide, with a keyboard, and passes axe. |
+| AC-10 | No screen calls a transcript exact, and no screen judges the speaker. |
+
+## Rules that come from the archive's terms
+
+- Archive results are shown only to the visitor who asked, in answer to that request. Another request searches again.
+- Each quote stands next to its show, episode, host and a working link to the original.
+- Only a few lines around a quote are shown. TapeCheck does not replace listening to the episode.
+- Nothing suggests that a show or a guest supports TapeCheck.
+- Transcripts are called machine transcripts that may contain errors.
+
+## Out of scope for now
+
+Accounts, sharing a result by link, videos of the clips, checking numbers against official filings, languages other than
+English.

@@ -1,0 +1,125 @@
+import { sendEvent, start as startWorkflow, type WorkflowId } from "@convex-dev/workflow";
+import { ConvexError, v } from "convex/values";
+import { KEPT_FOR } from "../../core/dates";
+import { components, internal } from "../_generated/api";
+import type { Doc, Id } from "../_generated/dataModel";
+import { internalMutation, mutation, type MutationCtx, query } from "../_generated/server";
+import { own, requireVisitor, visitorKey } from "../visitors/access";
+import { reserveCredits } from "../visitors/credits";
+import { takeTurn } from "../visitors/limits";
+import { personChosen } from "./run";
+
+const LONGEST_NAME = 80;
+const LONGEST_SENTENCE = 600;
+
+type Asked = Pick<Doc<"checks">, "visitor" | "recording" | "line" | "sample" | "name" | "sentence" | "saidAt" | "seconds" | "topic">;
+
+function tidy(text: string, longest: number, what: string): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length < 3 || clean.length > longest) throw new ConvexError({ kind: "input", field: what });
+  return clean;
+}
+
+/** Limits, credits, the row and the workflow start together or not at all. */
+async function begin(ctx: MutationCtx, asked: Asked): Promise<Id<"checks">> {
+  const now = Date.now();
+  await takeTurn(ctx, asked.sample ? "sampleCheck" : "check", asked.visitor);
+  const creditDay = asked.sample ? "" : await reserveCredits(ctx, now);
+  const check = await ctx.db.insert("checks", { ...asked, stage: "finding", costs: {}, creditDay, expiresAt: now + KEPT_FOR });
+  const workflow: WorkflowId = await startWorkflow(ctx, internal.checks.run.run, { check }, { onComplete: internal.checks.records.close, context: { check } });
+  await ctx.db.patch("checks", check, { workflow });
+  return check;
+}
+
+/** A typed name and sentence. */
+export const checkSentence = mutation({
+  args: { visitorKey, name: v.string(), sentence: v.string() },
+  returns: v.id("checks"),
+  handler: (ctx, args) =>
+    begin(ctx, {
+      visitor: requireVisitor(args.visitorKey),
+      sample: false,
+      name: tidy(args.name, LONGEST_NAME, "name"),
+      sentence: tidy(args.sentence, LONGEST_SENTENCE, "sentence"),
+      saidAt: Date.now(),
+    }),
+});
+
+/** A line of a recording. The speaker has a name by now, because the search needs one. */
+export const checkLine = mutation({
+  args: { visitorKey, line: v.id("lines"), statement: v.optional(v.id("statements")) },
+  returns: v.id("checks"),
+  handler: async (ctx, args) => {
+    const visitor = requireVisitor(args.visitorKey);
+    const line = await ctx.db.get("lines", args.line);
+    const recording = own(line && (await ctx.db.get("recordings", line.recording)), visitor);
+    const statement = args.statement ? await ctx.db.get("statements", args.statement) : null;
+    const name = recording.speakers.find((speaker) => speaker.label === line!.label)?.name;
+    if (!name) throw new ConvexError({ kind: "unnamed", label: line!.label });
+    const marked = statement?.line === args.line ? statement : null;
+    return await begin(ctx, {
+      visitor,
+      recording: recording._id,
+      line: args.line,
+      sample: recording.source === "sample",
+      name,
+      sentence: tidy(marked?.sentence ?? line!.text.slice(0, LONGEST_SENTENCE), LONGEST_SENTENCE, "sentence"),
+      saidAt: recording._creationTime,
+      seconds: line!.seconds,
+      topic: marked?.topic,
+    });
+  },
+});
+
+export const choosePerson = mutation({
+  args: { visitorKey, check: v.id("checks"), slug: v.string() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const check = own(await ctx.db.get("checks", args.check), requireVisitor(args.visitorKey));
+    const person = check.candidates?.find((candidate) => candidate.slug === args.slug);
+    if (check.stage !== "asking" || !person) return null;
+    await ctx.db.patch("checks", check._id, { person, stage: "searching" });
+    await sendEvent(ctx, components.workflow, { ...personChosen, workflowId: check.workflow!, value: null });
+    return null;
+  },
+});
+
+export const stopWaiting = internalMutation({
+  args: { check: v.id("checks") },
+  handler: async (ctx, args) => {
+    const check = await ctx.db.get("checks", args.check);
+    if (check?.stage !== "asking") return;
+    await sendEvent(ctx, components.workflow, { ...personChosen, workflowId: check.workflow!, error: "Nobody chose a person." });
+  },
+});
+
+const shown = ({ _id, recording, line, sample, name, sentence, saidAt, seconds, stage, failure, person, candidates, excerptsRead }: Doc<"checks">) => ({
+  _id, recording, line, sample, name, sentence, saidAt, seconds, stage, failure, person, candidates, excerptsRead,
+});
+
+/** One check with its quotes, oldest first. */
+export const open = query({
+  args: { visitorKey, check: v.id("checks") },
+  handler: async (ctx, args) => {
+    const check = own(await ctx.db.get("checks", args.check), requireVisitor(args.visitorKey));
+    const excerpts = await ctx.db
+      .query("excerpts")
+      .withIndex("by_check", (q) => q.eq("check", check._id))
+      .take(40);
+    const recording = check.recording ? await ctx.db.get("recordings", check.recording) : null;
+    const quotes = excerpts.flatMap(({ quote, ...row }) => (quote ? [{ ...row, quote }] : [])).sort((a, b) => a.publishedAt - b.publishedAt);
+    return { ...shown(check), heardIn: recording?.title ?? null, quotes: check.stage === "done" ? quotes : [] };
+  },
+});
+
+export const mine = query({
+  args: { visitorKey },
+  handler: async (ctx, args) => {
+    const rows = await ctx.db
+      .query("checks")
+      .withIndex("by_visitor", (q) => q.eq("visitor", requireVisitor(args.visitorKey)))
+      .order("desc")
+      .take(20);
+    return rows.map(shown);
+  },
+});

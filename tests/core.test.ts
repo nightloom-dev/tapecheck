@@ -1,0 +1,77 @@
+import { describe, expect, test } from "vitest";
+import { canAffordCheck, dayOf, MOST_A_CHECK_COSTS } from "../core/credits";
+import { timeBetween, timecode } from "../core/dates";
+import { linkAtMoment, webLink } from "../core/links";
+import { findSentence, isSpokenBy, quoteFrom, type Line } from "../core/quotes";
+import { mostFrequentShow } from "../core/shows";
+
+const at = (day: string) => Date.parse(`${day}T00:00:00Z`);
+const line = (speaker: string, text: string): Line => ({ speaker, host: speaker.startsWith("Marcus"), seconds: 0, text });
+const tape = [
+  line("Marcus Oyelaran", "So where does the money come from?"),
+  line("Dana Whitlock", "Membership."),
+  line("Dana Whitlock", "The day you see an ad, we ran out of ideas."),
+  line("Marcus Oyelaran", "I'm keeping that clip."),
+  line("Dana Whitlock", "Please do."),
+];
+
+describe("quotes", () => {
+  test("copies the person's own lines with the ones around them", () => {
+    const quote = quoteFrom(tape, 2, 2, "Dana Whitlock")!;
+    expect(quote.lines[quote.first]!.text).toContain("ran out of ideas");
+    expect(quote.lines).toHaveLength(5);
+  });
+  test.each([
+    ["the host's line", 3, 3],
+    ["a span that includes the host", 2, 4],
+    ["a line that does not exist", 9, 9],
+    ["a span turned around", 2, 1],
+    ["not a line number", 1.5, 2],
+  ])("refuses %s", (_, first, last) => expect(quoteFrom(tape, first, last, "Dana Whitlock")).toBeNull());
+
+  test.each([
+    ["Dr. Dana Whitlock", true],
+    ["Whitlock", true],
+    ["Dan Whitlock", true],
+    ["Peter Whitlock", false],
+    ["Dana White", false],
+    ["Speaker 2", false],
+  ])("%s is Dana Whitlock: %s", (speaker, same) => expect(isSpokenBy(speaker, "Dana Whitlock")).toBe(same));
+
+  test("finds the marked sentence as it stands in the line", () => {
+    expect(findSentence("Every quarter. We built it, it works.", "we built it, it works.")).toBe("We built it, it works.");
+    expect(findSentence("Every quarter.", "We built it, it works.")).toBeNull();
+  });
+});
+
+test("the most frequent show wins, the most recent one on a tie", () => {
+  expect(mostFrequentShow(["a", "b", null, "b"])).toBe("b");
+  expect(mostFrequentShow(["a", "b"])).toBe("a");
+  expect(mostFrequentShow([])).toBeNull();
+});
+
+test("a check starts only when its highest price fits the day", () => {
+  expect(MOST_A_CHECK_COSTS).toBe(45);
+  expect(canAffordCheck({ spent: 55, reserved: 0 }, 100)).toBe(true);
+  expect(canAffordCheck({ spent: 55, reserved: 1 }, 100)).toBe(false);
+  expect(dayOf(at("2026-12-27"))).toBe("2026-12-27");
+});
+
+test.each([
+  ["2021-03-14", "2026-12-22", "5 years 9 months"],
+  ["2025-12-22", "2026-12-22", "1 year"],
+  ["2026-08-30", "2026-12-22", "3 months"],
+  ["2026-12-10", "2026-12-22", "12 days"],
+])("%s to %s is %s", (earlier, later, words) => expect(timeBetween(at(earlier), at(later))).toBe(words));
+
+test("timecodes", () => {
+  expect([5, 201, 3729].map(timecode)).toEqual(["0:05", "3:21", "1:02:09"]);
+});
+
+test("links", () => {
+  expect(webLink("javascript:alert(1)")).toBeNull();
+  expect(webLink("not a link")).toBeNull();
+  expect(linkAtMoment("https://www.youtube.com/watch?v=abc", 61.9)).toBe("https://www.youtube.com/watch?v=abc&t=61s");
+  expect(linkAtMoment("https://example.com/a.mp3", 61)).toBe("https://example.com/a.mp3#t=61");
+  expect(linkAtMoment("https://example.com/episode", 61)).toBe("https://example.com/episode");
+});
