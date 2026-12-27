@@ -61,16 +61,27 @@ test("sentences worth checking", { timeout: 240_000 }, async () => {
   const seen = await each(rounds(HEARD), async ({ lines, names }) => {
     const answer = await markStatements(lines.map(([label, text], line) => ({ line, label, text, fresh: true })));
     const marked = new Set(answer.statements.map(({ line }) => line));
-    lines.forEach(([, text, check], line) => marked.has(line) !== check && console.log(`${check ? "not marked" : "marked for nothing"}: ${text}`));
+    lines.forEach(([, text, check], line) => marked.has(line) !== !!check && console.log(`${check ? "not marked" : "marked for nothing"}: ${text}`));
     return {
       copied: answer.statements.map(({ line, sentence }) => !!findSentence(lines[line]?.[1] ?? "", sentence)),
       lines: lines.map(([, , check], line) => ({ check, marked: marked.has(line) })),
+      voices: answer.statements.flatMap(({ line, voice }) => {
+        const [label, text, check] = lines[line] ?? [];
+        if (!label || !check) return [];
+        const wrong = typeof check === "string";
+        const right = voice === (wrong ? check : label);
+        if (!right) console.log(`given to ${voice} instead of ${wrong ? check : label}: ${text}`);
+        return [{ wrong, right }];
+      }),
       names: JSON.stringify(Object.fromEntries(answer.names.map(({ label, name }) => [label, name]))) === JSON.stringify(names),
     };
   });
   const all = seen.flatMap((one) => one.lines);
   console.log("positions marked:", share(all.filter((line) => line.check).map((line) => line.marked)));
   console.log("other lines left alone:", share(all.filter((line) => !line.check).map((line) => !line.marked)));
+  const voices = seen.flatMap((one) => one.voices);
+  console.log("mixed-up voices noticed:", share(voices.filter((one) => one.wrong).map((one) => one.right)));
+  console.log("right voices kept:", share(voices.filter((one) => !one.wrong).map((one) => one.right)));
   console.log("sentences copied exactly:", share(seen.flatMap((one) => one.copied)));
   console.log("names given to the right voice:", share(seen.map((one) => one.names)));
   expect(seen).toHaveLength(ROUNDS * HEARD.length);

@@ -25,6 +25,27 @@ test("words appear while people speak, and survive a broken connection", async (
   await expect(page.getByText("And after the break?")).toBeVisible();
 });
 
+test("words heard from the wrong voice are not given to that person", async ({ page }) => {
+  const service = await turnOnMicrophone(page);
+  await expect.poll(service.pieces).toBeGreaterThan(5);
+  service.say("A", "Are you happy with the fares?", 0);
+  service.say("B", "I am not.", 1);
+  service.say("A", "No, trams should be free.", 2);
+  await page.getByRole("button", { name: "Check: No, trams should be free." }).click();
+  const panel = page.getByRole("complementary", { name: "Check" });
+  await expect(panel.getByRole("heading", { name: "Who said this?" })).toBeVisible();
+  await panel.getByRole("button", { name: "Voice B" }).click();
+  await panel.getByRole("textbox", { name: /^Voice B/ }).fill("Alex Rowe");
+  await panel.getByRole("button", { name: "Save and check" }).click();
+  await expect(panel.getByRole("heading", { name: "Then 11 Feb 2022" })).toBeVisible();
+
+  // The mistake can also be corrected later, and then the answer is no longer shown as theirs.
+  await panel.getByLabel("Said by").selectOption("Voice A");
+  await expect(panel.getByRole("heading", { name: "Who is Voice A?" })).toBeVisible();
+  await panel.getByLabel("Said by").selectOption("Alex Rowe");
+  await expect(panel.getByRole("heading", { name: "Then 11 Feb 2022" })).toBeVisible();
+});
+
 test("a sentence said out loud is checked next to the interview", async ({ page }) => {
   const service = await turnOnMicrophone(page);
   await expect.poll(service.pieces).toBeGreaterThan(5);

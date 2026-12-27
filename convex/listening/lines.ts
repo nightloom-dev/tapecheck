@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { findSentence } from "../../core/quotes";
 import { SAMPLE_INTERVIEW } from "../../core/sample";
-import { NOBODY } from "../../core/turns";
+import { freeLabel, NOBODY } from "../../core/turns";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, internalQuery, mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
@@ -15,7 +15,7 @@ const MOST_SPEAKERS = 30;
 const LONGEST_LINE = 4000;
 
 /** Claude reads new lines in groups, at most this often. The first group is small, so the first marks come soon. */
-const READ_EVERY = 15_000;
+const READ_EVERY = 8_000;
 const FIRST_READ = 4_000;
 
 /** The sample is an interview played fast. */
@@ -69,6 +69,25 @@ export const add = mutation({
   },
 });
 
+/** The visitor says who spoke a line. Without a label it was somebody who has no voice of their own yet. */
+export const setVoice = mutation({
+  args: { visitorKey, line: v.id("lines"), label: v.optional(v.string()) },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const visitor = requireVisitor(args.visitorKey);
+    const line = await ctx.db.get("lines", args.line);
+    const row = own(line && (await ctx.db.get("recordings", line.recording)), visitor);
+    const labels = row.speakers.map((speaker) => speaker.label);
+    const label = args.label ?? freeLabel(labels);
+    if (row.source === "sample" || !label || (args.label && !labels.includes(label))) return null;
+    if (!args.label) await ctx.db.patch("recordings", row._id, { speakers: [...row.speakers, { label }] });
+    await ctx.db.patch("lines", args.line, { label });
+    const marks = ctx.db.query("statements").withIndex("by_recording", (q) => q.eq("recording", row._id));
+    for await (const mark of marks) if (mark.line === args.line && mark.fits) await ctx.db.patch("statements", mark._id, { fits: undefined });
+    return null;
+  },
+});
+
 /** Says the next line of the sample. */
 export const replay = internalMutation({
   args: { recording, order: v.number() },
@@ -101,7 +120,7 @@ export const takeUnread = internalQuery({
   },
 });
 
-const found = v.object({ line: v.id("lines"), sentence: v.string(), topic: v.string() });
+const found = v.object({ line: v.id("lines"), sentence: v.string(), topic: v.string(), voice: v.string() });
 
 export const saveMarks = internalMutation({
   args: { recording, readThrough: v.number(), statements: v.array(found), names: v.array(v.object({ label: v.string(), name: v.string() })) },
@@ -115,11 +134,13 @@ export const saveMarks = internalMutation({
       .take(50);
     for (const statement of args.statements) {
       const line = await ctx.db.get("lines", statement.line);
-      if (line?.recording !== row._id || line.label === NOBODY) continue;
+      if (line?.recording !== row._id) continue;
       // A line that was checked as a whole stays whole. A mark would cut it, and its answer would be lost from sight.
       if (checks.some((check) => check.line === line._id)) continue;
       const sentence = findSentence(line.text, statement.sentence);
-      if (sentence) await ctx.db.insert("statements", { recording: row._id, line: statement.line, sentence, topic: statement.topic });
+      const { voice, topic } = statement;
+      const fits = voice !== line.label && row.speakers.some(({ label }) => label === voice) ? voice : undefined;
+      if (sentence) await ctx.db.insert("statements", { recording: row._id, line: line._id, sentence, topic, fits });
     }
     const suggested = new Map(args.names.map(({ label, name }) => [label, name.trim().slice(0, 80)]));
     // The first suggestion stays: a later one could change under the visitor's hands.

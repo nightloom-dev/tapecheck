@@ -48,10 +48,11 @@ function archive(capability: string, options: Json): { data: unknown; cost: numb
 
 type Material = { lines?: { line: number; label: string; text: string; fresh: boolean }[]; person?: string; excerpts?: { excerpt: number; lines: { line: number; speaker: string }[] }[] };
 
+/** An answer that starts with "No, " is taken for the words of voice B, whoever it was heard from. */
 function claude(material: Material): Json {
   if (material.lines) {
     const marked = material.lines.filter(({ fresh, text }) => fresh && /\b(never|always|better|should)\b/i.test(text));
-    return { statements: marked.slice(0, 3).map(({ line, text }) => ({ line, sentence: text.match(/[^.?!]*\b(never|always|better|should)\b[^.?!]*[.?!]/i)![0].trim(), topic: "the subject" })), names: [] };
+    return { statements: marked.slice(0, 3).map(({ line, label, text }) => ({ line, voice: text.startsWith("No, ") ? "B" : label, sentence: text.match(/[^.?!]*\b(never|always|better|should)\b[^.?!]*[.?!]/i)![0].trim(), topic: "the subject" })), names: [] };
   }
   if (!material.excerpts) return { topic: "tram fares, paying for public transport" };
   const mentions = material.excerpts.flatMap(({ excerpt, lines }) => {

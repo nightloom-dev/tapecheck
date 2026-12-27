@@ -19,9 +19,9 @@ export const markRecording = internalAction({
     await ctx.runMutation(internal.listening.lines.saveMarks, {
       recording,
       readThrough: last.order,
-      statements: marks.statements.flatMap(({ line: number, sentence, topic }) => {
+      statements: marks.statements.flatMap(({ line: number, ...mark }) => {
         const line = lines[number];
-        return line?.fresh ? [{ line: line._id, sentence, topic }] : [];
+        return line?.fresh ? [{ line: line._id, ...mark }] : [];
       }),
       names: marks.names,
     });

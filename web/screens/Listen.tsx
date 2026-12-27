@@ -6,16 +6,14 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { useLive } from "../audio/recorder";
 import { Panel } from "../parts/Panel";
 import { explain } from "../parts/messages";
-import { checkOf, nameOf, type Picked, type Recording } from "../parts/recording";
+import { checkOf, isUnsure, nameOf, type Picked, type Recording } from "../parts/recording";
 import { Foot, Top } from "../parts/Top";
 import { Transcript } from "../parts/Transcript";
 import { useTask } from "../parts/useTask";
 import { to } from "../router";
 import { visitorKey } from "../visitor";
 
-/** The picked words live in the address, so Back returns to them. */
-const fromAddress = (row: Recording): Picked | null => {
-  const id = location.hash.slice(1);
+const find = (row: Recording, id: string): Picked | null => {
   const statement = row.statements.find((one) => one._id === id) ?? row.statements.find((one) => one.line === id);
   const line = row.lines.find((one) => one._id === (statement?.line ?? id));
   return line ? { line, statement } : null;
@@ -29,15 +27,18 @@ export function Listen({ recording }: { recording: Id<"recordings"> }) {
 function Interview({ row }: { row: Recording }) {
   const live = useLive();
   const here = live?.recording === row._id ? live : null;
-  const [picked, setPicked] = useState(() => fromAddress(row));
+  // The picked words live in the address, so Back returns to them.
+  const [pickedId, setPicked] = useState(() => location.hash.slice(1));
+  const picked = find(row, pickedId);
   const checkLine = useMutation(api.checks.checks.checkLine);
   const { busy, problem, run, reset } = useTask();
 
   const start = ({ line, statement }: Picked) => run(() => checkLine({ visitorKey, line: line._id, statement: statement?._id }));
   const pick = (next: Picked | null) => {
-    setPicked(next);
-    history.replaceState(null, "", next ? `#${next.statement?._id ?? next.line._id}` : location.pathname);
-    if (next && nameOf(row, next.line.label) && !checkOf(row, next)) void start(next);
+    const id = next ? (next.statement?._id ?? next.line._id) : "";
+    setPicked(id);
+    history.replaceState(null, "", id ? `#${id}` : location.pathname);
+    if (next && !isUnsure(next) && nameOf(row, next.line.label) && !checkOf(row, next)) void start(next);
     else reset();
   };
   const close = () => {

@@ -128,6 +128,8 @@ mark { background: none; color: inherit; text-decoration: underline; text-decora
 .panel .side > header h2 { font-size: var(--t28); line-height: var(--l28); }
 .asked { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s8); padding: var(--s16) var(--gutter); background: var(--head); border-bottom: 1px solid var(--line); }
 .asked blockquote { grid-column: 1 / 3; }
+.said { grid-column: 1 / 3; display: flex; align-items: center; gap: var(--s8); }
+.said select { width: auto; }
 .state { display: grid; justify-items: start; gap: var(--s8); padding: var(--s24) var(--gutter); }
 .side > .state { padding: 0; }
 .state + .state { border-top: 1px solid var(--line); }

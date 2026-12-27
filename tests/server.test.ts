@@ -237,6 +237,32 @@ describe("listening", () => {
     expect(await open(id)).toMatchObject({ stage: "done", name: "Alex Rowe", sentence: SENTENCE, heardIn: "Morning show" });
   });
 
+  test("the visitor decides whose words they are when the voices were mixed up", async () => {
+    const recording = await start();
+    await say(recording, 0, "Do you like the fares?");
+    await t.mutation(api.listening.lines.add, { visitorKey: ANNA, recording, order: 1, label: "B", seconds: 4, text: "I do." });
+    await say(recording, 2, "No, everybody should pay for the tram.");
+    await settle();
+    await t.mutation(api.listening.recordings.nameSpeaker, { visitorKey: ANNA, recording, label: "B", name: "Alex Rowe" });
+    const { lines, statements } = await page(recording);
+    expect(statements).toMatchObject([{ line: lines[2]!._id, fits: "B" }]);
+
+    const setVoice = (label?: string, visitorKey = ANNA) => t.mutation(api.listening.lines.setVoice, { visitorKey, line: lines[2]!._id, label });
+    await expect(setVoice("B", BEN)).rejects.toThrow();
+    await setVoice("Q");
+    expect((await page(recording)).lines[2]!.label).toBe("A");
+    await setVoice("B");
+    const after = await page(recording);
+    expect(after.lines[2]!.label).toBe("B");
+    expect(after.statements[0]!.fits).toBeUndefined();
+    const id = await t.mutation(api.checks.checks.checkLine, { visitorKey: ANNA, line: lines[2]!._id, statement: statements[0]!._id });
+    expect((await open(id)).name).toBe("Alex Rowe");
+
+    await setVoice();
+    expect((await page(recording)).speakers.map(({ label }) => label)).toEqual(["A", "B", "Z"]);
+    expect((await page(recording)).lines[2]!.label).toBe("Z");
+  });
+
   test("an older interview is compared with what came before it", async () => {
     const recording = await start();
     await say(recording, 0, SENTENCE);

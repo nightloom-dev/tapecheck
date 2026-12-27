@@ -4,8 +4,11 @@ export type Turn = { label: string; seconds: number; text: string; finished: boo
 /** One recording may last this long. It protects the shared transcription budget. */
 export const LONGEST_RECORDING = 20 * 60;
 
-/** Turns too short to recognise a voice come without a speaker. They are shown, but cannot be checked. */
+/** Turns too short to recognise a voice come without a speaker. The visitor can say who it was. */
 export const NOBODY = "?";
+
+/** A letter for a voice that was heard as somebody else. AssemblyAI counts from A and stops at J. */
+export const freeLabel = (taken: string[]) => [..."ZYXWVUTSRQPONMLK"].find((letter) => !taken.includes(letter));
 
 type Message = {
   type?: string;
