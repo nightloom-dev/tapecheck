@@ -34,7 +34,11 @@ test("words heard from the wrong voice are not given to that person", async ({ p
   await page.getByRole("button", { name: "Check: No, trams should be free." }).click();
   const panel = page.getByRole("complementary", { name: "Check" });
   await expect(panel.getByRole("heading", { name: "Who said this?" })).toBeVisible();
-  await panel.getByRole("button", { name: "Voice B" }).click();
+  await panel.getByRole("button", { name: "Voice A" }).click();
+  // What was typed for one voice does not become the name of another.
+  await panel.getByRole("textbox", { name: /^Voice A/ }).fill("Nora Quill");
+  await panel.getByLabel("Said by").selectOption("Voice B");
+  await expect(panel.getByRole("textbox", { name: /^Voice B/ })).toHaveValue("");
   await panel.getByRole("textbox", { name: /^Voice B/ }).fill("Alex Rowe");
   await panel.getByRole("button", { name: "Save and check" }).click();
   await expect(panel.getByRole("heading", { name: "Then 11 Feb 2022" })).toBeVisible();

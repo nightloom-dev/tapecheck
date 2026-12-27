@@ -3,7 +3,7 @@ import { timecode } from "../../core/dates";
 import { cutAtSentences } from "../../core/quotes";
 import { NOBODY, type Turn } from "../../core/turns";
 import { checkName } from "./messages";
-import { checkOf, type Picked, type Recording, voice } from "./recording";
+import { checkOf, labelOf, type Picked, type Recording, voice } from "./recording";
 
 type Props = { row: Recording; picked: Picked | null; pick: (picked: Picked) => void; speaking: Turn | null };
 
@@ -12,15 +12,18 @@ export function Transcript({ row, picked, pick, speaking }: Props) {
   return (
     <ol className="lines" aria-label="Interview">
       {row.lines.map((line) =>
-        cutAtSentences(line.text, row.statements.filter((statement) => statement.line === line._id)).map((piece, index) => {
+        cutAtSentences(line.text, row.statements.filter((statement) => statement.line === line._id)).map((piece, index, pieces) => {
           const one: Picked = { line, statement: piece.mark ?? undefined };
+          const label = labelOf(one);
+          const before = pieces[index - 1];
+          const sameVoice = before && labelOf({ line, statement: before.mark ?? undefined }) === label;
           const on = picked?.line._id === line._id && picked.statement?._id === one.statement?._id;
           const check = checkOf(row, one);
           const state = check ? checkName(check) : "Check";
           return (
             <Piece key={`${line._id}${index}`} on={on} marked={!!piece.mark}>
               <span className="small mute">{index ? "" : timecode(line.seconds)}</span>
-              <span className="who">{index ? "" : voice(row, line.label)}</span>
+              <span className="who">{sameVoice ? "" : voice(row, label)}</span>
               <p className="words">
                 {piece.before}
                 {piece.mark && <mark>{piece.mark.sentence}</mark>}

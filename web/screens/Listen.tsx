@@ -6,7 +6,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { useLive } from "../audio/recorder";
 import { Panel } from "../parts/Panel";
 import { explain } from "../parts/messages";
-import { checkOf, isUnsure, nameOf, type Picked, type Recording } from "../parts/recording";
+import { checkOf, isUnsure, labelOf, nameOf, type Picked, type Recording } from "../parts/recording";
 import { Foot, Top } from "../parts/Top";
 import { Transcript } from "../parts/Transcript";
 import { useTask } from "../parts/useTask";
@@ -38,7 +38,7 @@ function Interview({ row }: { row: Recording }) {
     const id = next ? (next.statement?._id ?? next.line._id) : "";
     setPicked(id);
     history.replaceState(null, "", id ? `#${id}` : location.pathname);
-    if (next && !isUnsure(next) && nameOf(row, next.line.label) && !checkOf(row, next)) void start(next);
+    if (next && !isUnsure(next) && nameOf(row, labelOf(next)) && !checkOf(row, next)) void start(next);
     else reset();
   };
   const close = () => {

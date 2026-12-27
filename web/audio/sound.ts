@@ -15,6 +15,8 @@ export type Sound = {
   source: Source;
   title: string;
   rate: number;
+  /** What was heard before somebody listened to `onPiece`. */
+  early: ArrayBuffer[];
   onPiece: (piece: ArrayBuffer) => void;
   onEnd: () => void;
   stop: () => void;
@@ -49,7 +51,8 @@ export async function openSound(source: Source, file?: File): Promise<Sound> {
     for (const undo of release.splice(0)) undo();
   };
   try {
-    const sound: Sound = { source, title: "", rate: context.sampleRate, onPiece: () => {}, onEnd: () => {}, stop };
+    const early: ArrayBuffer[] = [];
+    const sound: Sound = { source, title: "", rate: context.sampleRate, early, onPiece: (piece) => void early.push(piece), onEnd: () => {}, stop };
     let input: AudioNode;
     let play = async () => {};
     if (source === "file") {

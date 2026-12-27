@@ -7,9 +7,10 @@ import { to } from "../router";
 import { visitorKey } from "../visitor";
 import { Steps, Then, usePicked } from "./mention";
 import { mentionsFound } from "./messages";
+import { NotThem } from "./NotThem";
 import { type OpenCheck, Progress } from "./Progress";
 import { NOBODY } from "../../core/turns";
-import { checkOf, isUnsure, type Picked, type Recording, voice } from "./recording";
+import { checkOf, isUnsure, labelOf, type Picked, type Recording, voice } from "./recording";
 import { TimeLine } from "./TimeLine";
 import { useTask } from "./useTask";
 
@@ -54,24 +55,26 @@ function Sentence({ row, picked, busy, problem, start, close }: Props & { picked
   const { line, statement } = picked;
   const known = checkOf(row, picked);
   const check = useQuery(api.checks.checks.open, known ? { visitorKey, check: known._id } : "skip");
-  const speaker = row.speakers.find((one) => one.label === line.label);
+  const label = labelOf(picked);
+  const speaker = row.speakers.find((one) => one.label === label);
   const again = (
     <button className="btn first" onClick={() => start(picked)} disabled={busy}>
       Try again
     </button>
   );
-  const rename = speaker && row.source !== "sample" && <NameForm recording={row._id} speaker={speaker} action="Save and check" then={() => start(picked)} />;
+  const rename = speaker && row.source !== "sample" && <NameForm key={label} recording={row._id} speaker={speaker} action="Save and check" then={() => start(picked)} />;
   return (
     <>
       <div className="asked">
         <p className="small mute">
-          {nowOrLater(row.saidAt)}, {voice(row, line.label)} at {timecode(line.seconds)}
+          {nowOrLater(row.saidAt)}, {voice(row, label)} at {timecode(line.seconds)}
         </p>
         <button className="link" onClick={close}>
           Close
         </button>
         <blockquote className="words">{statement?.sentence ?? line.text}</blockquote>
         {row.source !== "sample" && !isUnsure(picked) && <SaidBy row={row} picked={picked} />}
+        {check && !check.sample && (check.stage === "done" || check.stage === "nothing") && <NotThem key={check._id} check={check} />}
       </div>
       <p className="unseen" role="status">
         {check?.stage === "done" && `${mentionsFound(check.quotes.length)} found`}
@@ -85,7 +88,7 @@ function Sentence({ row, picked, busy, problem, start, close }: Props & { picked
         <WhoSaidIt row={row} picked={picked} start={start} />
       ) : !speaker?.name ? (
         <div className="state">
-          <h2>Who is {voice(row, line.label)}?</h2>
+          <h2>Who is {voice(row, label)}?</h2>
           <p className="mute">The search needs a full name. It will be used for this voice in the whole interview.</p>
           {rename}
           {row.source !== "sample" && <RecordedOn row={row} />}
@@ -112,7 +115,7 @@ const useVoice = (picked: Picked) => {
   const { problem, run } = useTask();
   const say = (label: string, then?: () => void) =>
     run(async () => {
-      await setVoice({ visitorKey, line: picked.line._id, label: label === SOMEONE_ELSE ? undefined : label });
+      await setVoice({ visitorKey, line: picked.line._id, statement: picked.statement?._id, label: label === SOMEONE_ELSE ? undefined : label });
       then?.();
     });
   return { problem, say };
@@ -124,7 +127,7 @@ function SaidBy({ row, picked }: { row: Recording; picked: Picked }) {
   return (
     <label className="said small mute">
       Said by
-      <select value={picked.line.label} onChange={({ currentTarget }) => void say(currentTarget.value)}>
+      <select value={labelOf(picked)} onChange={({ currentTarget }) => void say(currentTarget.value)}>
         {row.speakers.map(({ label }) => (
           <option key={label} value={label}>
             {voice(row, label)}
@@ -138,14 +141,14 @@ function SaidBy({ row, picked }: { row: Recording; picked: Picked }) {
 }
 
 function WhoSaidIt({ row, picked, start }: Pick<Props, "row" | "start"> & { picked: Picked }) {
-  const { line, statement } = picked;
+  const heard = labelOf(picked);
   const { problem, say } = useVoice(picked);
-  const likely = statement?.fits;
+  const likely = picked.statement?.fits;
   return (
     <div className="state">
       <h2>Who said this?</h2>
       <p className="mute">
-        {line.label === NOBODY ? "It was too short to recognise the voice." : `It was heard as ${voice(row, line.label)}, but the words fit ${voice(row, likely!)} better.`}
+        {heard === NOBODY ? "It was too short to recognise the voice." : `It was heard as ${voice(row, heard)}, but the words fit ${voice(row, likely!)} better.`}
       </p>
       <div className="acts">
         {row.speakers

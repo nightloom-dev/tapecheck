@@ -30,7 +30,6 @@ const warn = (event: BeforeUnloadEvent) => event.preventDefault();
 
 /** Asks for the sound, starts a recording and returns its id. Throws `SoundError` or the server's error. */
 export async function record(convex: ConvexReactClient, source: Source, file?: File): Promise<Id<"recordings">> {
-  live?.stop();
   const sound = await openSound(source, file);
   let recording: Id<"recordings">;
   try {
@@ -39,6 +38,8 @@ export async function record(convex: ConvexReactClient, source: Source, file?: F
     sound.stop();
     throw error;
   }
+  // Only now: when the sound is refused or a limit is reached, the running recording goes on.
+  live?.stop();
   live = { recording, state: "connecting", speaking: null, stop: () => {} };
   const mine = () => live?.recording === recording;
   const stop = transcribe(sound, {

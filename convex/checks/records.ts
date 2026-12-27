@@ -5,7 +5,8 @@ import { internalMutation, internalQuery } from "../_generated/server";
 import schema, { failure, line, person, stage } from "../schema";
 import { settleCredits } from "../visitors/credits";
 
-const ANSWER_WITHIN = 15 * 60 * 1000;
+/** An open question holds credits that others could use. */
+const ANSWER_WITHIN = 5 * 60 * 1000;
 
 const check = v.id("checks");
 

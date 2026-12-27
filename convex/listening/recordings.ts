@@ -4,7 +4,7 @@ import { SAMPLE_INTERVIEW } from "../../core/sample";
 import { internal } from "../_generated/api";
 import { mutation, query } from "../_generated/server";
 import { own, requireDay, requireVisitor, visitorKey } from "../visitors/access";
-import { takeTurn } from "../visitors/limits";
+import { networkNow, takeTurn } from "../visitors/limits";
 import { MOST_LINES } from "./lines";
 
 const recording = v.id("recordings");
@@ -23,7 +23,7 @@ export const start = mutation({
       finished: false,
       expiresAt: Date.now() + KEPT_FOR,
     });
-    await ctx.db.insert("readings", { recording: id, readThrough: -1, scheduled: false });
+    await ctx.db.insert("readings", { recording: id, readThrough: -1, network: await networkNow(ctx) });
     return id;
   },
 });
@@ -52,7 +52,7 @@ export const startSample = mutation({
       finished: false,
       expiresAt: Date.now() + KEPT_FOR,
     });
-    await ctx.db.insert("readings", { recording: id, readThrough: -1, scheduled: false });
+    await ctx.db.insert("readings", { recording: id, readThrough: -1, network: await networkNow(ctx) });
     await ctx.scheduler.runAfter(0, internal.listening.lines.replay, { recording: id, order: 0 });
     return id;
   },
@@ -118,7 +118,7 @@ export const open = query({
       finished: row.finished,
       speakers: row.speakers,
       lines: lines.map(({ _id, label, seconds, text }) => ({ _id, label, seconds, text })),
-      statements: statements.map(({ _id, line, sentence, fits }) => ({ _id, line, sentence, fits })),
+      statements: statements.map(({ _id, line, sentence, fits, voice }) => ({ _id, line, sentence, fits, voice })),
       checks: checks.map(({ _id, line, name, sentence, saidAt, stage, failure }) => ({ _id, line, name, sentence, saidAt, stage, failure })),
     };
   },

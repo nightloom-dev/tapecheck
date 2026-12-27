@@ -5,9 +5,10 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { Comparison, Now } from "../parts/Comparison";
 import { areShort } from "../parts/mention";
 import { mentionsFound } from "../parts/messages";
+import { NotThem } from "../parts/NotThem";
 import { Progress } from "../parts/Progress";
 import { Foot, Top } from "../parts/Top";
-import { to } from "../router";
+import { go, to } from "../router";
 import { visitorKey } from "../visitor";
 
 export function Check({ check: id }: { check: Id<"checks"> }) {
@@ -31,7 +32,7 @@ export function Check({ check: id }: { check: Id<"checks"> }) {
       <main>
         <div className="title">
           <h1>{name}</h1>
-          <p className="mute">{check.person?.about}</p>
+          <NotThem check={check} then={(next) => go(`/check/${next}`)} />
         </div>
         <p className="unseen" role="status">
           {check.stage === "done" && `${mentionsFound(check.quotes.length)} found`}

@@ -62,6 +62,9 @@ test("the visitor picks one of several people with the same name", async ({ page
   await page.getByRole("button", { name: /Invented tram driver/ }).click();
   await expect(page.getByRole("heading", { name: "Then 11 Feb 2022" })).toBeVisible();
   await expect(page.getByText("Invented tram driver")).toBeVisible();
+  await page.getByRole("button", { name: "Not this person" }).click();
+  await expect(page.locator(".them")).toContainText("Invented chess teacher");
+  await expect(page.getByRole("heading", { name: "Then 11 Feb 2022" })).toBeVisible();
 });
 
 test("an unknown name can be corrected in place", async ({ page }) => {
