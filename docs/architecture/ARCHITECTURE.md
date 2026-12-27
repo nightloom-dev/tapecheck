@@ -8,12 +8,13 @@ core/            Rules without network or storage. Imports nothing from the othe
   shows.ts         Picks the show to search when the person search returns too little.
   credits.ts       What a check can cost and whether the day can afford it.
   dates.ts         "5 years 9 months earlier", timecodes, how long things are kept.
+  turns.ts         Reads AssemblyAI's messages and keeps one clock over several connections.
   links.ts         Which links may be shown, and how to open an episode at a moment.
+  sample.ts        The invented interview and the invented archive.
 
 convex/          The server. Every folder is one responsibility.
   schema.ts        Tables.
   crons.ts         Erases what is older than a day.
-  sample.ts        The invented interview and the invented archive.
   visitors/        Who is asking, how often they may ask, and the day's credit budget.
   listening/       Recordings and their lines, and the short-lived AssemblyAI token.
   reading/         Claude: finds checkable sentences, chooses the earlier words.
@@ -21,7 +22,9 @@ convex/          The server. Every folder is one responsibility.
   checks/          A check from start to result, as a durable workflow.
 
 web/             The React app.
-  audio/           Tab, microphone or file into 16 kHz sound, and the AssemblyAI socket.
+  router.ts        Three addresses: /, /listen/:id, /check/:id.
+  visitor.ts       The key kept in this browser.
+  audio/           Tab, microphone or file into pieces of sound, and the AssemblyAI socket.
   screens/         Home, listening, result.
   parts/           Pieces shared by the screens.
   styles/          tokens.css holds every colour, size and duration.
