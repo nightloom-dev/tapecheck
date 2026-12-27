@@ -1,8 +1,8 @@
 import { EARLIER_MEANS } from "../../core/dates";
-import { isSpokenBy } from "../../core/quotes";
+import { type Excerpt, isSpokenBy, type Person } from "../../core/quotes";
 import { mostFrequentShow } from "../../core/shows";
 import { askArchive, requestId } from "./firecrawl";
-import { readExcerpts, readOriginal, readPeople, readShows, type Excerpt, type Person } from "./shapes";
+import { readExcerpts, readOriginal, readPeople, readShows } from "./shapes";
 
 /** Called with the price of each paid step. */
 export type Pay = (step: string, cost: number) => Promise<void>;

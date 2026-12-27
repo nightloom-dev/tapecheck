@@ -1,3 +1,4 @@
+import { NOBODY, readTurn } from "../core/turns";
 import { describe, expect, test } from "vitest";
 import { canAffordCheck, dayOf, MOST_A_CHECK_COSTS } from "../core/credits";
 import { timeBetween, timecode } from "../core/dates";
@@ -74,4 +75,24 @@ test("links", () => {
   expect(linkAtMoment("https://www.youtube.com/watch?v=abc", 61.9)).toBe("https://www.youtube.com/watch?v=abc&t=61s");
   expect(linkAtMoment("https://example.com/a.mp3", 61)).toBe("https://example.com/a.mp3#t=61");
   expect(linkAtMoment("https://example.com/episode", 61)).toBe("https://example.com/episode");
+});
+
+describe("turns", () => {
+  const message = { type: "Turn", transcript: " Hello there. ", speaker_label: "A", end_of_turn: true, words: [{ start: 1500 }] };
+
+  test("are read from the transcription's messages", () => {
+    expect(readTurn(message, 1, 0)).toEqual({ label: "A", seconds: 1.5, text: "Hello there.", finished: true });
+    expect(readTurn({ ...message, end_of_turn: false }, 1, 0)?.finished).toBe(false);
+    expect(readTurn({ type: "Begin" }, 1, 0)).toBeNull();
+    expect(readTurn({ ...message, transcript: "" }, 1, 0)).toBeNull();
+  });
+
+  test("of a second connection keep the clock and do not reuse its letters", () => {
+    expect(readTurn(message, 2, 60)).toMatchObject({ label: "A2", seconds: 61.5 });
+  });
+
+  test("without a recognised voice belong to nobody", () => {
+    expect(readTurn({ ...message, speaker_label: "UNKNOWN" }, 1, 0)?.label).toBe(NOBODY);
+    expect(readTurn({ ...message, speaker_label: null }, 2, 0)?.label).toBe(NOBODY);
+  });
 });

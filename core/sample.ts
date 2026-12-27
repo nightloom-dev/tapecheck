@@ -1,4 +1,4 @@
-import type { Excerpt, Person } from "./archive/shapes";
+import type { Excerpt, Person } from "./quotes";
 
 /** Everything here is invented: the people, the shows and the words. The sample runs through the same steps as a real
  *  check, and only the search is replaced by this list. */

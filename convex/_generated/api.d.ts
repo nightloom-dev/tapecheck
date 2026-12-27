@@ -23,7 +23,6 @@ import type * as listening_token from "../listening/token.js";
 import type * as reading_claude from "../reading/claude.js";
 import type * as reading_earlier from "../reading/earlier.js";
 import type * as reading_statements from "../reading/statements.js";
-import type * as sample from "../sample.js";
 import type * as visitors_access from "../visitors/access.js";
 import type * as visitors_credits from "../visitors/credits.js";
 import type * as visitors_limits from "../visitors/limits.js";
@@ -50,7 +49,6 @@ declare const fullApi: ApiFromModules<{
   "reading/claude": typeof reading_claude;
   "reading/earlier": typeof reading_earlier;
   "reading/statements": typeof reading_statements;
-  sample: typeof sample;
   "visitors/access": typeof visitors_access;
   "visitors/credits": typeof visitors_credits;
   "visitors/limits": typeof visitors_limits;

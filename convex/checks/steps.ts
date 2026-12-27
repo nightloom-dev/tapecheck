@@ -1,13 +1,16 @@
 import { v } from "convex/values";
 import { isSpokenBy, quoteFrom } from "../../core/quotes";
+import { SAMPLE_EXCERPTS, SAMPLE_PEOPLE } from "../../core/sample";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { type ActionCtx, internalAction } from "../_generated/server";
 import { ArchiveRefused } from "../archive/firecrawl";
 import { findExcerpts, findOriginal, findPeople, type Pay } from "../archive/particle";
-import { SAMPLE_EXCERPTS, SAMPLE_PEOPLE } from "../sample";
 import { chooseEarlier } from "../reading/earlier";
 import { describeTopic } from "../reading/statements";
+
+/** A handful to compare. More would replace listening to the episodes. */
+const MOST_QUOTES = 6;
 
 /** Steps answer with one word. Archive text goes into our own table and never into the workflow journal. */
 const args = { check: v.id("checks") };
@@ -78,8 +81,8 @@ export const readTape = internalAction({
     });
     // One mark per episode on the time line, and always exactly one main quote.
     const wanted = quotes.find((one) => one.main) ?? quotes[0];
-    const episodes = new Map(quotes.map((one) => [one.excerpt.episodeId, one]));
-    if (wanted) episodes.set(wanted.excerpt.episodeId, wanted);
+    const episodes = new Map(wanted && [[wanted.excerpt.episodeId, wanted]]);
+    for (const one of quotes) if (episodes.size < MOST_QUOTES && !episodes.has(one.excerpt.episodeId)) episodes.set(one.excerpt.episodeId, one);
     await ctx.runMutation(internal.checks.records.keepQuotes, {
       check,
       quotes: [...episodes.values()].map(({ excerpt, quote }) => ({

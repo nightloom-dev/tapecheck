@@ -1,8 +1,8 @@
 import { ConvexError, v } from "convex/values";
 import { KEPT_FOR } from "../../core/dates";
+import { SAMPLE_INTERVIEW } from "../../core/sample";
 import { internal } from "../_generated/api";
 import { mutation, query } from "../_generated/server";
-import { SAMPLE_INTERVIEW } from "../sample";
 import { own, requireVisitor, visitorKey } from "../visitors/access";
 import { takeTurn } from "../visitors/limits";
 import { MOST_LINES } from "./lines";
@@ -100,7 +100,7 @@ export const open = query({
       speakers: row.speakers,
       lines: lines.map(({ _id, label, seconds, text }) => ({ _id, label, seconds, text })),
       statements: statements.map(({ _id, line, sentence }) => ({ _id, line, sentence })),
-      checks: checks.map(({ _id, line, stage }) => ({ _id, line, stage })),
+      checks: checks.map(({ _id, line, sentence }) => ({ _id, line, sentence })),
     };
   },
 });

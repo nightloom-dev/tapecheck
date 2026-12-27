@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { findSentence } from "../../core/quotes";
+import { NOBODY } from "../../core/turns";
 import { internal } from "../_generated/api";
 import { internalMutation, internalQuery, mutation } from "../_generated/server";
 import { own, requireVisitor, visitorKey } from "../visitors/access";
@@ -31,7 +32,7 @@ export const add = mutation({
       .unique();
     if (existing) return null;
     await ctx.db.insert("lines", { recording: row._id, order: args.order, label, seconds: Math.max(0, args.seconds), text });
-    if (!row.speakers.some((speaker) => speaker.label === label) && row.speakers.length < MOST_SPEAKERS) {
+    if (label !== NOBODY && !row.speakers.some((speaker) => speaker.label === label) && row.speakers.length < MOST_SPEAKERS) {
       await ctx.db.patch("recordings", row._id, { speakers: [...row.speakers, { label }] });
     }
     const reading = await ctx.db
@@ -76,7 +77,8 @@ export const saveMarks = internalMutation({
     if (!row || !reading) return;
     for (const statement of args.statements) {
       const line = await ctx.db.get("lines", statement.line);
-      const sentence = line?.recording === row._id ? findSentence(line.text, statement.sentence) : null;
+      if (line?.recording !== row._id || line.label === NOBODY) continue;
+      const sentence = findSentence(line.text, statement.sentence);
       if (sentence) await ctx.db.insert("statements", { recording: row._id, line: statement.line, sentence, topic: statement.topic });
     }
     const suggested = new Map(args.names.map(({ label, name }) => [label, name.trim().slice(0, 80)]));

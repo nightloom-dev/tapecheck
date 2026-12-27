@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { webLink } from "../../core/links";
-import type { Line } from "../../core/quotes";
+import type { Excerpt, Person } from "../../core/quotes";
 
 /** What the archive returns, reduced to what we use. Unknown fields are ignored, broken rows are dropped. */
 const named = z.object({ slug: z.string(), name: z.string(), description: z.string().nullish() });
@@ -37,17 +37,6 @@ const episodeRow = z.object({
 const rows = <Row>(data: unknown, row: z.ZodType<Row>): Row[] => {
   const list = (data as { data?: unknown } | null)?.data;
   return Array.isArray(list) ? list.flatMap((item) => row.safeParse(item).data ?? []) : [];
-};
-
-export type Person = { slug: string; name: string; about: string };
-export type Excerpt = {
-  episodeId: string;
-  show: string;
-  episode: string;
-  hosts: string[];
-  publishedAt: number;
-  link: string;
-  lines: Line[];
 };
 
 export function readPeople(data: unknown): { person: Person; exact: boolean }[] {

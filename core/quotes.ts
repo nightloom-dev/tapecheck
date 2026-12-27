@@ -1,5 +1,18 @@
 export type Line = { speaker: string; host: boolean; seconds: number; text: string };
 
+export type Person = { slug: string; name: string; about: string };
+
+/** A few minutes of an earlier podcast, as the archive returned them. */
+export type Excerpt = {
+  episodeId: string;
+  show: string;
+  episode: string;
+  hosts: string[];
+  publishedAt: number;
+  link: string;
+  lines: Line[];
+};
+
 /** The part of an excerpt that is shown: the quote and the lines around it. */
 export type Quote = { lines: Line[]; first: number; last: number };
 

@@ -7,8 +7,8 @@ const MAY_IMPORT = {
   "convex/archive": ["core", "convex/archive", "convex/_generated"],
   "convex/reading": ["core", "convex/reading", "convex/_generated"],
   "convex/visitors": ["core", "convex/visitors", "convex/_generated"],
-  "convex/listening": ["core", "convex/listening", "convex/reading", "convex/visitors", "convex/_generated", "convex/sample.ts"],
-  "convex/checks": ["core", "convex/checks", "convex/archive", "convex/reading", "convex/visitors", "convex/_generated", "convex/schema.ts", "convex/sample.ts"],
+  "convex/listening": ["core", "convex/listening", "convex/reading", "convex/visitors", "convex/_generated"],
+  "convex/checks": ["core", "convex/checks", "convex/archive", "convex/reading", "convex/visitors", "convex/_generated", "convex/schema.ts"],
   web: ["core", "web", "convex/_generated"],
 };
 const LONGEST = 300;

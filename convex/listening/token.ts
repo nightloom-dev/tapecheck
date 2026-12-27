@@ -1,10 +1,9 @@
 import { ConvexError, v } from "convex/values";
+import { LONGEST_RECORDING } from "../../core/turns";
 import { internal } from "../_generated/api";
 import { action, env, internalMutation } from "../_generated/server";
 import { own, requireVisitor, visitorKey } from "../visitors/access";
 import { takeTurn } from "../visitors/limits";
-
-const LONGEST_SESSION = 20 * 60;
 
 export const allow = internalMutation({
   args: { visitorKey, recording: v.id("recordings") },
@@ -29,7 +28,7 @@ export const mint = action({
       body: JSON.stringify({
         product: "streaming",
         expires_in_seconds: 60,
-        max_session_duration_seconds: LONGEST_SESSION,
+        max_session_duration_seconds: LONGEST_RECORDING,
         access: { sync: off, dictation: off, tts: off, speech_to_speech: off, llm_gateway: off },
       }),
       signal: AbortSignal.timeout(15_000),
