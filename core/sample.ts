@@ -30,7 +30,7 @@ export const SAMPLE_INTERVIEW = {
 const DANA = "Dana Whitlock";
 const page = (path: string) => `https://example.com/invented/${path}`;
 const talk = (host: string, lines: [number, string, string][]) =>
-  lines.map(([seconds, speaker, text]) => ({ speaker, host: speaker === host, seconds, text }));
+  lines.map(([seconds, speaker, text]) => ({ speaker, host: speaker === host, theirs: speaker === DANA, seconds, text }));
 
 export const SAMPLE_EXCERPTS: Excerpt[] = [
   {
@@ -109,6 +109,6 @@ export const SAMPLE_EXCERPTS: Excerpt[] = [
 export const SAMPLE_SENTENCE = "And the answer is we built it, it works, and I think it makes the app better.";
 export const SAMPLE_ANSWER = ([["sample-pilot", 2], ["sample-midnight", 2], ["sample-raise", 1], ["sample-cart", 1]] as const).map(([episodeId, line]) => {
   const excerpt = SAMPLE_EXCERPTS.find((one) => one.episodeId === episodeId)!;
-  const { lines, first, last } = quoteFrom(excerpt.lines, line, line, DANA)!;
+  const { lines, first, last } = quoteFrom(excerpt.lines, line, line)!;
   return { ...excerpt, lines, quote: { first, last, main: episodeId === "sample-midnight" } };
 });

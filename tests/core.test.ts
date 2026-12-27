@@ -1,14 +1,16 @@
 import { describe, expect, test } from "vitest";
+import { readExcerpts } from "../convex/archive/shapes";
 import { canAffordCheck, dayOf, MOST_A_CHECK_COSTS } from "../core/credits";
 import { timeBetween, timecode } from "../core/dates";
 import { linkAtMoment, webLink } from "../core/links";
 import { bySentence, cutAtSentences, findSentence, isSpokenBy, quoteFrom, type Line } from "../core/quotes";
+import { networkOf } from "../core/network";
 import { mostFrequentShow } from "../core/shows";
 import { timeline } from "../core/timeline";
 import { NOBODY, readTurn } from "../core/turns";
 
 const at = (day: string) => Date.parse(`${day}T00:00:00Z`);
-const line = (speaker: string, text: string): Line => ({ speaker, host: speaker.startsWith("Marcus"), seconds: 0, text });
+const line = (speaker: string, text: string): Line => ({ speaker, host: speaker.startsWith("Marcus"), theirs: speaker === "Dana Whitlock", seconds: 0, text });
 const tape = [
   line("Marcus Oyelaran", "So where does the money come from?"),
   line("Dana Whitlock", "Membership."),
@@ -19,7 +21,7 @@ const tape = [
 
 describe("quotes", () => {
   test("copies the person's own lines with the ones around them", () => {
-    const quote = quoteFrom(tape, 2, 2, "Dana Whitlock")!;
+    const quote = quoteFrom(tape, 2, 2)!;
     expect(quote.lines[quote.first]!.text).toContain("ran out of ideas");
     expect(quote.lines).toHaveLength(5);
   });
@@ -29,7 +31,7 @@ describe("quotes", () => {
     ["a line that does not exist", 9, 9],
     ["a span turned around", 2, 1],
     ["not a line number", 1.5, 2],
-  ])("refuses %s", (_, first, last) => expect(quoteFrom(tape, first, last, "Dana Whitlock")).toBeNull());
+  ])("refuses %s", (_, first, last) => expect(quoteFrom(tape, first, last)).toBeNull());
 
   test.each([
     ["Dr. Dana Whitlock", true],
@@ -39,6 +41,39 @@ describe("quotes", () => {
     ["Dana White", false],
     ["Speaker 2", false],
   ])("%s is Dana Whitlock: %s", (speaker, same) => expect(isSpokenBy(speaker, "Dana Whitlock")).toBe(same));
+
+  test.each([
+    ["Peter Rowe Jr.", "Peter Rowe"],
+    ["Peter Rowe", "Peter Rowe Jr."],
+    ["Rowe", "Peter Rowe Jr."],
+    ["Willow Smith", "Will Smith"],
+    ["Peter H. W. Rowe", "Peter W. Rowe"],
+  ])("%s is not %s", (speaker, person) => expect(isSpokenBy(speaker, person)).toBe(false));
+
+  test("a son keeps his own words", () => expect(isSpokenBy("Peter Rowe Jr.", "Peter A. Rowe Jr.")).toBe(true));
+
+  test("in a search answer the archive's own recognition decides, and distant moments stay apart", () => {
+    const person = { slug: "sam-lee", name: "Sam Lee", about: "" };
+    const said = (speaker: string, start_seconds: number, text: string) => ({ speaker, role: "GUEST", start_seconds, end_seconds: start_seconds + 5, text });
+    const [first, second, ...more] = readExcerpts(
+      {
+        data: [
+          {
+            episode: { id: "e", title: "E", published_at: "2020-01-01T00:00:00Z", podcast: { title: "P" }, web_url: "https://archive.test/e" },
+            windows: [{ lines: [said("S. Lee", 100, "Mine."), said("Sam Lee", 106, "His.")] }, { lines: [said("Lee", 2400, "Mine again.")] }],
+            speakers: [
+              { name: "S. Lee", person: { slug: "sam-lee", name: "Sam Lee" } },
+              { name: "Sam Lee", person: { slug: "sam-lee-2", name: "Sam Lee" } },
+            ],
+          },
+        ],
+      },
+      person,
+    );
+    expect(first!.lines.map(({ text, theirs }) => [text, theirs])).toEqual([["Mine.", true], ["His.", false]]);
+    expect(second!.lines.map(({ text, theirs }) => [text, theirs])).toEqual([["Mine again.", true]]);
+    expect(more).toEqual([]);
+  });
 
   test("cuts a long turn into sentences and shares out its time", () => {
     const text = "No. I asked Dr. Whitlock about it in the U.S. office last spring. Would we ever do it? We would not, and 2030 is far away.";
@@ -136,4 +171,13 @@ describe("the time line", () => {
     expect(place(at("2021-03-14"))).toBeGreaterThan(place(at("2017-10-09")));
     expect(place(at("2026-12-22"))).toBe(1);
   });
+});
+
+test("a network has another name every day, and all of an IPv6 network has one name", async () => {
+  const today = at("2026-12-27");
+  expect(await networkOf("203.0.113.7", today)).toMatch(/^[0-9a-f]{24}$/);
+  expect(await networkOf("203.0.113.7", today)).not.toBe(await networkOf("203.0.113.7", at("2026-12-28")));
+  expect(await networkOf("203.0.113.7", today)).not.toBe(await networkOf("203.0.113.8", today));
+  expect(await networkOf("2001:db8:1:2:3:4:5:6", today)).toBe(await networkOf("2001:db8:1:2:aaaa::1", today));
+  expect(await networkOf("127.0.0.1", today)).toBeNull();
 });

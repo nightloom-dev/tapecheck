@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { webLink } from "../../core/links";
-import { bySentence, type Excerpt, type Person } from "../../core/quotes";
+import { bySentence, type Excerpt, isSpokenBy, type Line, type Person } from "../../core/quotes";
 
 /** What the archive returns, reduced to what we use. Unknown fields are ignored, broken rows are dropped. */
 const named = z.object({ slug: z.string(), name: z.string(), description: z.string().nullish() });
@@ -48,28 +48,43 @@ export function readPeople(data: unknown): { person: Person; exact: boolean }[] 
 
 export const readShows = (data: unknown) => rows(data, episodeRow).map((episode) => episode.podcast?.slug);
 
+/** Longer silence between two lines means that something between them was left out. */
+const GAP = 90;
+
+/** One excerpt for every stretch of talk: words from two moments of an episode never stand next to each other. */
 export function readExcerpts(data: unknown, person: Person): Excerpt[] {
   return rows(data, searchRow).flatMap(({ episode, url, windows, speakers }) => {
     const link = webLink(url) ?? webLink(episode.web_url);
     const publishedAt = Date.parse(episode.published_at);
     if (!link || Number.isNaN(publishedAt)) return [];
-    // The archive knows which speaker is our person even when it writes the name differently.
+    // Where the archive recognised a speaker, only that decides. Names are compared for the others.
     const known = new Map((speakers ?? []).map((speaker) => [speaker.name, speaker.person]));
     const lines = windows
       .flatMap((window) => window.lines)
-      .map((line) => ({
-        speaker: known.get(line.speaker ?? "")?.slug === person.slug ? person.name : (line.speaker ?? "Unknown speaker"),
-        host: line.role?.toLowerCase() === "host",
-        seconds: line.start_seconds,
-        end: line.end_seconds ?? line.start_seconds,
-        text: line.text.trim(),
-      }))
+      .map((line) => {
+        const speaker = line.speaker ?? "Unknown speaker";
+        const recognised = known.get(speaker);
+        return {
+          speaker: recognised?.slug === person.slug ? person.name : speaker,
+          host: line.role?.toLowerCase() === "host",
+          theirs: recognised ? recognised.slug === person.slug : isSpokenBy(speaker, person.name),
+          seconds: line.start_seconds,
+          end: line.end_seconds ?? line.start_seconds,
+          text: line.text.trim(),
+        };
+      })
       .sort((a, b) => a.seconds - b.seconds)
       // Neighbouring windows overlap.
-      .filter((line, index, all) => index === 0 || line.seconds !== all[index - 1]!.seconds || line.text !== all[index - 1]!.text)
-      .flatMap(({ end, ...line }) => bySentence(line, end));
+      .filter((line, index, all) => index === 0 || line.seconds !== all[index - 1]!.seconds || line.text !== all[index - 1]!.text);
+    const stretches: Line[][] = [];
+    let heardUntil = -Infinity;
+    for (const { end, ...line } of lines) {
+      if (line.seconds - heardUntil > GAP) stretches.push([]);
+      stretches.at(-1)!.push(...bySentence(line, end));
+      heardUntil = Math.max(heardUntil, end);
+    }
     const hosts = (speakers ?? []).filter((speaker) => speaker.role?.toLowerCase() === "host").map((speaker) => speaker.name);
-    return [{ episodeId: episode.id, show: episode.podcast.title, episode: episode.title, hosts, publishedAt, link, lines }];
+    return stretches.map((stretch) => ({ episodeId: episode.id, show: episode.podcast.title, episode: episode.title, hosts, publishedAt, link, lines: stretch }));
   });
 }
 

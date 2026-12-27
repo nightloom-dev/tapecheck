@@ -12,7 +12,7 @@ import { personChosen } from "./run";
 const LONGEST_NAME = 80;
 const LONGEST_SENTENCE = 600;
 
-type Asked = Pick<Doc<"checks">, "visitor" | "recording" | "line" | "sample" | "name" | "sentence" | "saidAt" | "seconds" | "topic">;
+type Asked = Pick<Doc<"checks">, "expiresAt" | "visitor" | "recording" | "line" | "sample" | "name" | "sentence" | "saidAt" | "seconds" | "topic">;
 
 function tidy(text: string, longest: number, what: string): string {
   const clean = text.replace(/\s+/g, " ").trim();
@@ -25,7 +25,7 @@ async function begin(ctx: MutationCtx, asked: Asked): Promise<Id<"checks">> {
   const now = Date.now();
   await takeTurn(ctx, asked.sample ? "sampleCheck" : "check", asked.visitor);
   const creditDay = asked.sample ? "" : await reserveCredits(ctx, now);
-  const check = await ctx.db.insert("checks", { ...asked, stage: "finding", costs: {}, creditDay, expiresAt: now + KEPT_FOR });
+  const check = await ctx.db.insert("checks", { ...asked, stage: "finding", costs: {}, creditDay });
   const workflow: WorkflowId = await startWorkflow(ctx, internal.checks.run.run, { check }, { onComplete: internal.checks.records.close, context: { check } });
   await ctx.db.patch("checks", check, { workflow });
   return check;
@@ -42,6 +42,7 @@ export const checkSentence = mutation({
       name: tidy(args.name, LONGEST_NAME, "name"),
       sentence: tidy(args.sentence, LONGEST_SENTENCE, "sentence"),
       saidAt: Date.now(),
+      expiresAt: Date.now() + KEPT_FOR,
     }),
 });
 
@@ -57,14 +58,22 @@ export const checkLine = mutation({
     const name = recording.speakers.find((speaker) => speaker.label === line!.label)?.name;
     if (!name) throw new ConvexError({ kind: "unnamed", label: line!.label });
     const marked = statement?.line === args.line ? statement : null;
+    const sentence = tidy(marked?.sentence ?? line!.text.slice(0, LONGEST_SENTENCE), LONGEST_SENTENCE, "sentence");
+    // A second click must not pay a second time.
+    const same = ctx.db.query("checks").withIndex("by_recording", (q) => q.eq("recording", recording._id));
+    for await (const check of same) {
+      if (check.line === args.line && check.sentence === sentence && check.name === name && check.stage !== "failed" && check.stage !== "nothing") return check._id;
+    }
     return await begin(ctx, {
       visitor,
       recording: recording._id,
       line: args.line,
       sample: recording.source === "sample",
       name,
-      sentence: tidy(marked?.sentence ?? line!.text.slice(0, LONGEST_SENTENCE), LONGEST_SENTENCE, "sentence"),
+      sentence,
       saidAt: recording._creationTime,
+      // The sentence is a part of the interview and goes with it.
+      expiresAt: Math.min(Date.now() + KEPT_FOR, recording.expiresAt),
       seconds: line!.seconds,
       topic: marked?.topic,
     });

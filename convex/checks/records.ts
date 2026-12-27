@@ -9,6 +9,9 @@ const ANSWER_WITHIN = 15 * 60 * 1000;
 
 const check = v.id("checks");
 
+/** Two searches of 15 episodes, some with more than one stretch of talk. */
+const MOST_EXCERPTS = 60;
+
 export const read = internalQuery({
   args: { check },
   returns: schema.doc("checks"),
@@ -25,7 +28,7 @@ export const excerpts = internalQuery({
     ctx.db
       .query("excerpts")
       .withIndex("by_check", (q) => q.eq("check", args.check))
-      .take(40),
+      .take(MOST_EXCERPTS),
 });
 
 export const enter = internalMutation({
@@ -81,8 +84,9 @@ export const saveExcerpts = internalMutation({
   handler: async (ctx, args) => {
     const old = ctx.db.query("excerpts").withIndex("by_check", (q) => q.eq("check", args.check));
     for await (const row of old) await ctx.db.delete("excerpts", row._id);
-    for (const row of args.excerpts) await ctx.db.insert("excerpts", { check: args.check, ...row });
-    await ctx.db.patch("checks", args.check, { excerptsRead: args.excerpts.length });
+    const excerpts = args.excerpts.slice(0, MOST_EXCERPTS);
+    for (const row of excerpts) await ctx.db.insert("excerpts", { check: args.check, ...row });
+    await ctx.db.patch("checks", args.check, { excerptsRead: excerpts.length });
   },
 });
 
