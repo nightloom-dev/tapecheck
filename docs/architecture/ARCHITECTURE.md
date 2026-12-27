@@ -10,6 +10,7 @@ core/            Rules without network or storage. Imports nothing from the othe
   dates.ts         "14 Mar 2021", "5 years 9 months earlier", timecodes, how long things are kept.
   timeline.ts      Where a date stands between the first mention and today, and the years above it.
   turns.ts         Reads AssemblyAI's messages and keeps one clock over several connections.
+  network.ts       A name for a visitor's network that changes every day, for limits per network.
   links.ts         Which links may be shown, and how to open an episode at a moment.
   sample.ts        The invented interview and the invented archive.
 
@@ -32,6 +33,7 @@ web/             The React app.
   styles/          tokens.css holds every colour, size and duration. base.css is type and controls, screens.css is layout.
 
 tests/           Vitest: core rules and server functions.
+evals/           Invented cases for the real Claude: what it finds, and which traps it avoids. Run by hand, never in CI.
 e2e/             Playwright against a local Convex server and local stand-ins for the three services.
 ```
 

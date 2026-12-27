@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** claude-opus-5-6, assemblyai-stt-3-7-realtime
 - **Started:** 2026-12-27T21:19:24Z
-- **Last updated:** 2026-12-27T22:08:29Z
+- **Last updated:** 2026-12-27T22:28:35Z
 
 ## Partner evidence
 
@@ -32,3 +32,8 @@ Convex features: schema, indexes, queries, mutations, actions, scheduled functio
 Rebuilt the three screens around one answer at a time: the interview keeps a panel next to it, and the earlier words arrive there through a realtime query while the talk goes on.
 Browser tests walk the whole path on local stand-ins for the three services, with accessibility checks on a computer and a phone.
 Files: `web/screens/`, `web/parts/`, `core/timeline.ts`, `e2e/`.
+
+### 2026-12-27 - e5a15fe
+Put limits on what one visitor, one network, one recording and one day can spend, and made the server decide by the person's id whose words an excerpt holds.
+A sentence and a recording now have their own date, the sample interview is replayed line by line by scheduled functions, and every dead end says what happened and what to do next.
+Files: `convex/visitors/limits.ts`, `convex/archive/shapes.ts`, `convex/listening/lines.ts`, `core/network.ts`, `web/parts/`.

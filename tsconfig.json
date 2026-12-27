@@ -14,5 +14,5 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["core", "convex", "web", "tests", "e2e", "*.config.ts"]
+  "include": ["core", "convex", "web", "tests", "evals", "e2e", "*.config.ts"]
 }
