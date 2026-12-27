@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { webLink } from "../../core/links";
-import type { Excerpt, Person } from "../../core/quotes";
+import { bySentence, type Excerpt, type Person } from "../../core/quotes";
 
 /** What the archive returns, reduced to what we use. Unknown fields are ignored, broken rows are dropped. */
 const named = z.object({ slug: z.string(), name: z.string(), description: z.string().nullish() });
@@ -21,7 +21,7 @@ const searchRow = z.object({
   windows: z.array(
     z.object({
       lines: z.array(
-        z.object({ speaker: z.string().nullish(), role: z.string().nullish(), start_seconds: z.number(), text: z.string() }),
+        z.object({ speaker: z.string().nullish(), role: z.string().nullish(), start_seconds: z.number(), end_seconds: z.number().nullish(), text: z.string() }),
       ),
     }),
   ),
@@ -61,11 +61,13 @@ export function readExcerpts(data: unknown, person: Person): Excerpt[] {
         speaker: known.get(line.speaker ?? "")?.slug === person.slug ? person.name : (line.speaker ?? "Unknown speaker"),
         host: line.role?.toLowerCase() === "host",
         seconds: line.start_seconds,
+        end: line.end_seconds ?? line.start_seconds,
         text: line.text.trim(),
       }))
       .sort((a, b) => a.seconds - b.seconds)
       // Neighbouring windows overlap.
-      .filter((line, index, all) => index === 0 || line.seconds !== all[index - 1]!.seconds || line.text !== all[index - 1]!.text);
+      .filter((line, index, all) => index === 0 || line.seconds !== all[index - 1]!.seconds || line.text !== all[index - 1]!.text)
+      .flatMap(({ end, ...line }) => bySentence(line, end));
     const hosts = (speakers ?? []).filter((speaker) => speaker.role?.toLowerCase() === "host").map((speaker) => speaker.name);
     return [{ episodeId: episode.id, show: episode.podcast.title, episode: episode.title, hosts, publishedAt, link, lines }];
   });
