@@ -55,7 +55,8 @@ podcasts, and that is one more reason why every quote has a link to its source.
 ## What it does not promise
 
 Live transcription sometimes gives a sentence to the wrong voice. When the talk around it suggests that, TapeCheck asks who
-said it before it searches, and you can correct the speaker of any sentence yourself.
+said it before it searches, and you can correct the speaker of any sentence yourself. People also share names: every answer
+says who it is about, and "Not this person" looks for somebody else with that name.
 
 Transcripts are made by machines and may contain errors, so every quote links to its source. Not every podcast is in the
 archive: finding nothing does not mean that nothing was said.

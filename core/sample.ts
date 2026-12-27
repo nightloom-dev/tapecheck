@@ -17,7 +17,7 @@ export const SAMPLE_INTERVIEW = {
     [178, "A", "Let's talk about money, because every grocery app I know is losing it."],
     [184, "B", "We were too, for six years. Last spring was the first quarter we weren't."],
     [192, "A", "You have thirty million people opening the app every week. Somebody must have said the word advertising by now."],
-    [201, "B", "Every quarter. And the answer is we built it, it works, and I think it makes the app better."],
+    [201, "B", "Every quarter. Now there are ads in the app, and I think they make it better."],
     [209, "A", "Better for whom?"],
     [211, "B", "For everybody. Sponsored shelves pay for free delivery. Nobody is losing anything."],
     [218, "A", "Let me push on that. You used to pay drivers by the hour."],
@@ -105,8 +105,8 @@ export const SAMPLE_EXCERPTS: Excerpt[] = [
   },
 ];
 
-/** A finished check for the first screen: which line of which excerpt answers "it makes the app better". */
-export const SAMPLE_SENTENCE = "And the answer is we built it, it works, and I think it makes the app better.";
+/** A finished check for the first screen: which line of which excerpt answers "they make it better". */
+export const SAMPLE_SENTENCE = "Now there are ads in the app, and I think they make it better.";
 export const SAMPLE_ANSWER = ([["sample-pilot", 2], ["sample-midnight", 2], ["sample-raise", 1], ["sample-cart", 1]] as const).map(([episodeId, line]) => {
   const excerpt = SAMPLE_EXCERPTS.find((one) => one.episodeId === episodeId)!;
   const { lines, first, last } = quoteFrom(excerpt.lines, line, line)!;

@@ -94,7 +94,7 @@ for (const [device, viewport] of [["a computer", { width: 1280, height: 800 }], 
     await page.goto("/");
     await looksRight(page);
     await page.getByRole("button", { name: "Try the sample" }).click();
-    await page.getByRole("button", { name: /^Check: .*it makes the app better/ }).click();
+    await page.getByRole("button", { name: /^Check: .*they make it better/ }).click();
     const panel = page.getByRole("complementary", { name: "Check" });
     await expect(panel.getByRole("heading", { name: /^Then/ })).toBeVisible();
     await expect(panel.locator(".then:not([hidden])").getByText("Invented show, nothing to play.")).toBeVisible();
@@ -102,7 +102,7 @@ for (const [device, viewport] of [["a computer", { width: 1280, height: 800 }], 
 
     // Escape goes back to the sentence, and the answer is still there.
     await page.keyboard.press("Escape");
-    const found = page.getByRole("button", { name: /^Found: .*it makes the app better/ });
+    const found = page.getByRole("button", { name: /^Found: .*they make it better/ });
     await expect(found).toBeFocused();
     await found.press("Enter");
     await panel.getByRole("link", { name: "Open on a full page" }).click();
