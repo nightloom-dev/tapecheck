@@ -52,6 +52,12 @@ test("a sentence said out loud is checked next to the interview", async ({ page 
   service.say("A", "What do you think?", 0);
   service.say("B", "Good question. Trams should always be free.", 1);
 
+  // A mark that arrives late does not wipe a name that is being typed.
+  await page.getByRole("button", { name: /^Check: Good question/ }).click();
+  await page.getByRole("textbox", { name: /^Voice B/ }).fill("Alex");
+  await expect(page.locator("mark")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: /^Voice B/ })).toHaveValue("Alex");
+
   // The marked half has its own button, and a voice needs a name before the search.
   await page.getByRole("button", { name: "Check: Trams should always be free." }).click();
   const panel = page.getByRole("complementary", { name: "Check" });

@@ -16,6 +16,7 @@ People who listen to long interviews, journalists, and hosts preparing for a gue
 1. **Listen.** Share a browser tab, use the microphone, or open an audio file. Lines appear as people speak, with a
    label for each speaker. Audio goes from the browser straight to AssemblyAI and is never stored by TapeCheck. An older
    recording gets its own date, and "earlier" is counted from that day.
+   When a sentence seems to belong to another voice, the visitor is asked who said it before anything is searched.
 2. **Name the speakers.** TapeCheck suggests a name when it hears one. The person confirms or types it.
 3. **Pick a sentence.** Sentences that can be checked are marked. Any other line can be checked too.
 4. **Check the tape.** The check runs in visible stages: finding the person, searching the tape, reading the excerpts.

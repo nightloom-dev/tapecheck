@@ -1,11 +1,11 @@
-/** Asks the real Claude about the invented cases and prints what came back: npm run measure. Costs about half a dollar. */
+/** Asks the real Claude about the invented cases and prints what came back: npm run measure. Costs about two dollars. */
 import { expect, test } from "vitest";
 import { chooseEarlier } from "../convex/reading/earlier";
 import { markStatements } from "../convex/reading/statements";
 import { findSentence, isSpokenBy, quoteFrom } from "../core/quotes";
 import { type Case, CASES, HARD, HEARD, type Kind } from "./cases";
 
-const ROUNDS = 2;
+const ROUNDS = 4;
 const AT_ONCE = 8;
 
 async function each<Item, Result>(items: Item[], work: (item: Item) => Promise<Result>): Promise<Result[]> {

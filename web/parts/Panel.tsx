@@ -19,7 +19,7 @@ type Props = { row: Recording; picked: Picked | null; busy: boolean; problem: st
 export function Panel({ row, picked, busy, problem, start, close }: Props) {
   return (
     <aside className="panel" aria-label="Check" tabIndex={-1}>
-      {picked ? <Sentence key={picked.statement?._id ?? picked.line._id} {...{ row, picked, busy, problem, start, close }} /> : <Hint row={row} />}
+      {picked ? <Sentence key={picked.line._id} {...{ row, picked, busy, problem, start, close }} /> : <Hint row={row} />}
     </aside>
   );
 }
@@ -91,7 +91,7 @@ function Sentence({ row, picked, busy, problem, start, close }: Props & { picked
           {row.source !== "sample" && <RecordedOn row={row} />}
         </div>
       ) : check?.stage === "done" ? (
-        <Answer check={check} />
+        <Answer key={check._id} check={check} />
       ) : check ? (
         <Progress check={check} retry={check.failure === "person" ? rename : check.stage === "failed" && again} />
       ) : known || busy ? null : (

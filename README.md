@@ -26,19 +26,21 @@ A check is a durable workflow: it survives a restart, and a repeated step does n
 
 `npm run measure` gives Claude [18 invented cases](evals/cases.ts), each with four excerpts. Some hold what the person really
 said about the subject. The others are traps: the person quotes somebody, jokes, plays with an idea or talks about something
-else, or the words belong to the host or to a namesake. Every case ran twice on 28 December 2026.
+else, or the words belong to the host or to a namesake. Every case ran four times on 28 December 2026.
 
 | | 12 clear cases | 6 hard cases | the clear cases among 30 other excerpts |
 | --- | --- | --- | --- |
-| Own earlier words found | 40 of 40 | 16 of 16 | 40 of 40 |
-| Traps kept away | 56 of 56 | 32 of 32 | 56 of 56 |
-| The mention that differs opens first | 20 of 20 | 10 of 10 | 20 of 20 |
+| Own earlier words found | 80 of 80 | 32 of 32 | 80 of 80 |
+| Traps kept away | 112 of 112 | 64 of 64 | 112 of 112 |
+| The mention that differs opens first | 40 of 40 | 20 of 20 | 40 of 40 |
 
-In six short invented interviews, all 12 positions were marked and 40 of 42 other lines were left alone.
+In nine short invented interviews, all 52 positions were marked and 128 of 132 other lines were left alone. In 16 of the
+marked lines the words were given to the wrong voice on purpose, and all 16 were noticed.
 
-This is a small test, and we wrote it ourselves. The lines are clean English, while a real transcript has misheard names,
-broken sentences and wrong speaker labels. It shows that the obvious mistakes do not happen. It is not an accuracy figure for
-real podcasts, and that is one more reason why every quote has a link to its source.
+The answers change a little from run to run: a shorter run on the same day missed one of the hard mentions. This is also a
+small test, and we wrote it ourselves. The lines are clean English, while a real transcript has misheard names, broken
+sentences and wrong speaker labels. It shows that the obvious mistakes are rare. It is not an accuracy figure for real
+podcasts, and that is one more reason why every quote has a link to its source.
 
 ## Built with
 
@@ -51,6 +53,9 @@ real podcasts, and that is one more reason why every quote has a link to its sou
 - **[Claude](https://platform.claude.com/)**: marks the sentences worth checking and points at the earlier ones.
 
 ## What it does not promise
+
+Live transcription sometimes gives a sentence to the wrong voice. When the talk around it suggests that, TapeCheck asks who
+said it before it searches, and you can correct the speaker of any sentence yourself.
 
 Transcripts are made by machines and may contain errors, so every quote links to its source. Not every podcast is in the
 archive: finding nothing does not mean that nothing was said.
