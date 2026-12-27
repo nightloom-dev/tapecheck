@@ -10,7 +10,6 @@
 
 import type * as archive_firecrawl from "../archive/firecrawl.js";
 import type * as archive_particle from "../archive/particle.js";
-import type * as archive_sample from "../archive/sample.js";
 import type * as archive_shapes from "../archive/shapes.js";
 import type * as checks_checks from "../checks/checks.js";
 import type * as checks_records from "../checks/records.js";
@@ -24,6 +23,7 @@ import type * as listening_token from "../listening/token.js";
 import type * as reading_claude from "../reading/claude.js";
 import type * as reading_earlier from "../reading/earlier.js";
 import type * as reading_statements from "../reading/statements.js";
+import type * as sample from "../sample.js";
 import type * as visitors_access from "../visitors/access.js";
 import type * as visitors_credits from "../visitors/credits.js";
 import type * as visitors_limits from "../visitors/limits.js";
@@ -37,7 +37,6 @@ import type {
 declare const fullApi: ApiFromModules<{
   "archive/firecrawl": typeof archive_firecrawl;
   "archive/particle": typeof archive_particle;
-  "archive/sample": typeof archive_sample;
   "archive/shapes": typeof archive_shapes;
   "checks/checks": typeof checks_checks;
   "checks/records": typeof checks_records;
@@ -51,6 +50,7 @@ declare const fullApi: ApiFromModules<{
   "reading/claude": typeof reading_claude;
   "reading/earlier": typeof reading_earlier;
   "reading/statements": typeof reading_statements;
+  sample: typeof sample;
   "visitors/access": typeof visitors_access;
   "visitors/credits": typeof visitors_credits;
   "visitors/limits": typeof visitors_limits;

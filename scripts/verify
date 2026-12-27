@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Everything CI checks except the browser tests (npm run e2e).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+node scripts/boundaries.mjs
+npx tsc --noEmit
+npx vitest run
+npx vite build
