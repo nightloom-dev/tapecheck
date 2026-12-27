@@ -16,7 +16,8 @@ export type Excerpt = {
 /** The part of an excerpt that is shown: the quote and the lines around it. */
 export type Quote = { lines: Line[]; first: number; last: number };
 
-const LINES_AROUND = 2;
+const LINES_AROUND = 3;
+const SHORT = 40;
 const LONGEST_QUOTE = 4;
 
 const words = (name: string) =>
@@ -40,6 +41,23 @@ export function isSpokenBy(speaker: string, person: string): boolean {
   const known = wanted.slice(0, -1);
   if (!given.length || !known.length) return true;
   return given.some((word) => known.some((name) => word.startsWith(name) || name.startsWith(word)));
+}
+
+/** One turn in the archive can last a minute. Cut into sentences, a quote is as long as its thought. A few words like "Yes."
+ *  stay with the sentence after them, and the time of the turn is shared out by length. */
+export function bySentence({ text, ...line }: Line, end: number): Line[] {
+  const pieces: string[] = [];
+  for (const piece of text.split(/(?<=[.?!]["”’]?)(?<!\b(?:Dr|Mr|Mrs|Ms|St|vs|\p{Lu})\.)\s+(?=["“‘]?[\p{Lu}\d])/u)) {
+    const before = pieces.at(-1);
+    if (before !== undefined && before.length < SHORT) pieces[pieces.length - 1] = `${before} ${piece}`;
+    else pieces.push(piece);
+  }
+  let said = 0;
+  return pieces.map((piece) => {
+    const seconds = line.seconds + (Math.max(0, end - line.seconds) * said) / text.length;
+    said += piece.length + 1;
+    return { ...line, seconds, text: piece };
+  });
 }
 
 /** Copies the lines `first` to `last` if the person spoke every one of them. The model proposes the numbers,

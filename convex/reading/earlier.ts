@@ -16,8 +16,8 @@ export const chooseEarlier = (person: string, sentence: string, tapes: Tape[]) =
 sentence in "today" and wants to see what the same person said about the same subject earlier.
 
 "mentions": for each excerpt where this person speaks in their own voice about the subject of the sentence, give the \
-excerpt number and the numbers of the first and last line of the most telling passage: 1 to 3 neighbouring lines, all spoken \
-by this person, understandable on their own. Leave out excerpts about another subject, and passages where the person quotes \
+excerpt number and the numbers of the first and last line of the most telling passage: 1 to 3 neighbouring lines, as few as \
+make the point, all spoken by this person, understandable on their own. Leave out excerpts about another subject, and passages where the person quotes \
 someone else, jokes, or describes a hypothetical. At most 6 mentions, the most telling first. \
 An empty list is a good answer when nothing fits.
 

@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { canAffordCheck, dayOf, MOST_A_CHECK_COSTS } from "../core/credits";
 import { timeBetween, timecode } from "../core/dates";
 import { linkAtMoment, webLink } from "../core/links";
-import { cutAtSentences, findSentence, isSpokenBy, quoteFrom, type Line } from "../core/quotes";
+import { bySentence, cutAtSentences, findSentence, isSpokenBy, quoteFrom, type Line } from "../core/quotes";
 import { mostFrequentShow } from "../core/shows";
 import { timeline } from "../core/timeline";
 import { NOBODY, readTurn } from "../core/turns";
@@ -39,6 +39,14 @@ describe("quotes", () => {
     ["Dana White", false],
     ["Speaker 2", false],
   ])("%s is Dana Whitlock: %s", (speaker, same) => expect(isSpokenBy(speaker, "Dana Whitlock")).toBe(same));
+
+  test("cuts a long turn into sentences and shares out its time", () => {
+    const text = "No. I asked Dr. Whitlock about it in the U.S. office last spring. Would we ever do it? We would not, and 2030 is far away.";
+    const cut = bySentence({ ...line("Dana Whitlock", text), seconds: 100 }, 160);
+    expect(cut.map((one) => one.text)).toEqual(["No. I asked Dr. Whitlock about it in the U.S. office last spring.", "Would we ever do it? We would not, and 2030 is far away."]);
+    expect(cut.map((one) => one.text).join(" ")).toBe(text);
+    expect(cut.map((one) => Math.round(one.seconds))).toEqual([100, 132]);
+  });
 
   test("finds the marked sentence as it stands in the line", () => {
     expect(findSentence("Every quarter. We built it, it works.", "we built it, it works.")).toBe("We built it, it works.");

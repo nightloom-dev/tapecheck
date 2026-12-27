@@ -91,16 +91,24 @@ function Source({ mention, sample }: { mention: Mention; sample: boolean }) {
 function Around({ mention: { lines, quote } }: { mention: Mention }) {
   const title = useId();
   if (lines.length === quote.last - quote.first + 1) return null;
+  // Sentences of one turn are one paragraph again, except where the quote begins and ends.
+  const turns: { speaker: string; seconds: number; text: string; quoted: boolean }[] = [];
+  lines.forEach(({ speaker, seconds, text }, index) => {
+    const quoted = index >= quote.first && index <= quote.last;
+    const turn = turns.at(-1);
+    if (turn?.speaker === speaker && turn.quoted === quoted) turn.text += ` ${text}`;
+    else turns.push({ speaker, seconds, text, quoted });
+  });
   return (
     <details>
       <summary id={title}>Read the lines around it</summary>
       <ol className="around" aria-labelledby={title}>
-        {lines.map((line, index) => (
-          <li key={index} data-quoted={index >= quote.first && index <= quote.last}>
+        {turns.map((turn, index) => (
+          <li key={index} data-quoted={turn.quoted}>
             <p className="small mute">
-              {line.speaker}, {timecode(line.seconds)}
+              {turn.speaker}, {timecode(turn.seconds)}
             </p>
-            <p className="words">{line.text}</p>
+            <p className="words">{turn.text}</p>
           </li>
         ))}
       </ol>

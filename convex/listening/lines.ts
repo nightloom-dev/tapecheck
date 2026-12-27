@@ -10,8 +10,9 @@ export const MOST_LINES = 600;
 const MOST_SPEAKERS = 10;
 const LONGEST_LINE = 4000;
 
-/** Claude reads new lines in groups, at most this often. */
+/** Claude reads new lines in groups, at most this often. The first group is small, so the first marks come soon. */
 const READ_EVERY = 15_000;
+const FIRST_READ = 4_000;
 const CONTEXT = 4;
 const AT_ONCE = 40;
 
@@ -41,7 +42,7 @@ export const add = mutation({
       .unique();
     if (reading && !reading.scheduled) {
       await ctx.db.patch("readings", reading._id, { scheduled: true });
-      await ctx.scheduler.runAfter(READ_EVERY, internal.listening.marking.markRecording, { recording: row._id });
+      await ctx.scheduler.runAfter(reading.readThrough < 0 ? FIRST_READ : READ_EVERY, internal.listening.marking.markRecording, { recording: row._id });
     }
     return null;
   },

@@ -31,7 +31,7 @@ function Hint({ row }: { row: Recording }) {
         <p className="mute">
           {count
             ? "They are underlined in the interview. Press Check next to one, and the earlier words appear here."
-            : "Sentences worth checking get underlined a few seconds after they are said. You can check any other line too."}
+            : "Sentences worth checking get underlined shortly after they are said. You can check any other line too."}
         </p>
       </div>
       {row.source !== "sample" && row.speakers.length > 0 && (

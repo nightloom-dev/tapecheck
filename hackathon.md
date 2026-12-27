@@ -1,0 +1,34 @@
+# Hackathon log
+
+- **Project:** TapeCheck
+- **Event:** Build Break
+- **What it does:** While you listen to an interview, TapeCheck finds what the same person said about the same subject in earlier podcasts and shows both next to each other, with the date and a link to the original.
+- **Live app:** not deployed
+- **Repo:** https://github.com/nightloom-dev/tapecheck
+- **Frontend:** Convex static hosting
+- **Convex deployment:** not deployed
+- **Components:** @convex-dev/workflow, @convex-dev/rate-limiter, @convex-dev/static-hosting
+- **Partner stack:** convex, firecrawl, assemblyai
+- **Convex features:** schema, indexes, queries, mutations, actions, internal functions, scheduled functions, crons, realtime queries, components
+- **Auth:** none
+- **AI models:** claude-opus-5-6, assemblyai-stt-3-7-realtime
+- **Started:** 2026-12-27T21:19:24Z
+- **Last updated:** 2026-12-27T22:08:29Z
+
+## Partner evidence
+
+- **Convex:** tables, realtime queries, the durable check, daily budget, erasing after 24 hours, hosting of the page (`convex/schema.ts`, `convex/checks/run.ts`, `convex/visitors/limits.ts`, `convex/crons.ts`, `convex/convex.config.ts`)
+- **Firecrawl:** finds the person, their earlier podcast excerpts and the link to the original episode (`convex/archive/firecrawl.ts`, `convex/archive/particle.ts`)
+- **AssemblyAI:** live transcription with speaker labels, straight from the browser with a short-lived token (`convex/listening/token.ts`, `web/audio/transcribe.ts`)
+
+## Log
+
+### 2026-12-27 - ecbd9ee
+Added recordings, lines, statements and checks with indexes per visitor and per expiry. A check is a durable workflow: find the person, search their earlier podcasts, let Claude point at line numbers, copy the words in code, look up the original.
+Sound from a tab, a microphone or a file goes from the browser to AssemblyAI; finished lines are saved in Convex and marked by a scheduled action. Rate limits per visitor and for everyone, a daily credit budget, and a cron that erases everything after 24 hours.
+Convex features: schema, indexes, queries, mutations, actions, scheduled functions, crons, components. Files: `convex/`, `core/`, `tests/server.test.ts`.
+
+### 2026-12-27 - 306332a
+Rebuilt the three screens around one answer at a time: the interview keeps a panel next to it, and the earlier words arrive there through a realtime query while the talk goes on.
+Browser tests walk the whole path on local stand-ins for the three services, with accessibility checks on a computer and a phone.
+Files: `web/screens/`, `web/parts/`, `core/timeline.ts`, `e2e/`.
