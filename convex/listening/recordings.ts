@@ -100,7 +100,7 @@ export const open = query({
       speakers: row.speakers,
       lines: lines.map(({ _id, label, seconds, text }) => ({ _id, label, seconds, text })),
       statements: statements.map(({ _id, line, sentence }) => ({ _id, line, sentence })),
-      checks: checks.map(({ _id, line, sentence }) => ({ _id, line, sentence })),
+      checks: checks.map(({ _id, line, sentence, stage }) => ({ _id, line, sentence, stage })),
     };
   },
 });

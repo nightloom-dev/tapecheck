@@ -28,3 +28,9 @@ export function timecode(seconds: number): string {
   const parts = hours ? [hours, ...tail] : tail;
   return parts.map((part, index) => (index ? String(part).padStart(2, "0") : String(part))).join(":");
 }
+
+const written = (date: number, timeZone?: string) => new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone });
+
+/** 14 Mar 2021. Podcasts are dated in UTC, and today is the reader's own day. */
+export const publishedDay = (date: number) => written(date, "UTC");
+export const readersDay = (date: number) => written(date);

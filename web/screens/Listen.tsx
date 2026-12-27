@@ -1,23 +1,113 @@
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
+import { useEffect, useRef, useState } from "react";
 import { timecode } from "../../core/dates";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { useLive } from "../audio/recorder";
+import { Panel } from "../parts/Panel";
+import { checkOf, type Picked, type Recording } from "../parts/recording";
+import { Foot, Top } from "../parts/Top";
+import { Transcript } from "../parts/Transcript";
+import { useTask } from "../parts/useTask";
+import { to } from "../router";
 import { visitorKey } from "../visitor";
 
+/** The picked words live in the address, so Back returns to them. */
+const fromAddress = (row: Recording): Picked | null => {
+  const id = location.hash.slice(1);
+  const statement = row.statements.find((one) => one._id === id) ?? row.statements.find((one) => one.line === id);
+  const line = row.lines.find((one) => one._id === (statement?.line ?? id));
+  return line ? { line, statement } : null;
+};
+
 export function Listen({ recording }: { recording: Id<"recordings"> }) {
-  const live = useLive();
   const row = useQuery(api.listening.recordings.open, { visitorKey, recording });
-  if (!row) return null;
-  const here = live?.recording === recording ? live : null;
+  return row ? <Interview row={row} /> : <Top />;
+}
+
+function Interview({ row }: { row: Recording }) {
+  const live = useLive();
+  const here = live?.recording === row._id ? live : null;
+  const [picked, setPicked] = useState(() => fromAddress(row));
+  const checkLine = useMutation(api.checks.checks.checkLine);
+  const { busy, problem, run } = useTask();
+
+  const start = ({ line, statement }: Picked) => run(() => checkLine({ visitorKey, line: line._id, statement: statement?._id }));
+  const pick = (next: Picked | null) => {
+    setPicked(next);
+    history.replaceState(null, "", next ? `#${next.statement?._id ?? next.line._id}` : location.pathname);
+    const named = next && row.speakers.find((speaker) => speaker.label === next.line.label)?.name;
+    if (next && named && !checkOf(row, next)) void start(next);
+  };
+  const newest = useNewest(row.lines.length, here?.speaking?.text, !!here);
+
   return (
-    <main>
-      <h1>{row.title}</h1>
-      <p role="status">{here?.state ?? "idle"} {row.finished ? "finished" : "open"}</p>
-      {here && <button onClick={here.stop}>Stop</button>}
-      <ol>{row.lines.map((line) => <li key={line._id}>{timecode(line.seconds)} {line.label}: {line.text}</li>)}</ol>
-      {here?.speaking && <p>{here.speaking.label}: {here.speaking.text}</p>}
-      <ul>{row.statements.map((one) => <li key={one._id}>{one.sentence}</li>)}</ul>
-    </main>
+    <>
+      <Top title={row.title} sample={row.source === "sample"}>
+        <a className="btn" {...to("/")}>
+          New check
+        </a>
+      </Top>
+      <main>
+        <div className="title">
+          <h1>{row.title}</h1>
+          <Status row={row} live={here} />
+        </div>
+        <div className="listen" data-picked={!!picked}>
+          <Transcript row={row} picked={picked} pick={pick} speaking={here?.speaking ?? null} />
+          <Panel row={row} picked={picked} busy={busy} problem={problem} start={start} close={() => pick(null)} />
+        </div>
+        {newest && (
+          <button className="btn newest" onClick={newest}>
+            Newest words
+          </button>
+        )}
+      </main>
+      <Foot />
+    </>
   );
+}
+
+function Status({ row, live }: { row: Recording; live: ReturnType<typeof useLive> }) {
+  const running = live?.state === "live" || live?.state === "connecting";
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [running]);
+  if (row.source === "sample") return <p className="mute">Pick a marked sentence to see what the same person said before.</p>;
+  if (running)
+    return (
+      <div className="acts">
+        <p role="status">
+          <b>{live.state === "live" ? "Listening" : "Connecting"}</b>
+        </p>
+        <span className="clock">{timecode((now - row.startedAt) / 1000)}</span>
+        <button className="btn" onClick={live.stop}>
+          Stop
+        </button>
+      </div>
+    );
+  if (live?.state === "failed") return <p role="alert">Transcription stopped. Everything heard so far is below and can be checked.</p>;
+  return <p className="mute">{row.finished ? "Finished. Every sentence can still be checked." : "Not listening in this tab. Sentences heard so far can be checked."}</p>;
+}
+
+/** Keeps the newest words in view while the reader is at the end. Once they scroll up, returns the way back down. */
+function useNewest(lines: number, speaking: string | undefined, live: boolean): (() => void) | null {
+  const follow = useRef(true);
+  const [away, setAway] = useState(false);
+  const down = () => scrollTo({ top: document.documentElement.scrollHeight });
+  useEffect(() => {
+    const look = () => {
+      follow.current = innerHeight + scrollY > document.documentElement.scrollHeight - 160;
+      setAway(!follow.current);
+    };
+    addEventListener("scroll", look, { passive: true });
+    return () => removeEventListener("scroll", look);
+  }, []);
+  useEffect(() => {
+    if (live && follow.current) down();
+  }, [lines, speaking, live]);
+  return live && away ? down : null;
 }

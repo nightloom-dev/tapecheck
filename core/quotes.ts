@@ -60,3 +60,18 @@ export function findSentence(line: string, sentence: string): string | null {
   const at = line.toLowerCase().indexOf(wanted.toLowerCase());
   return at < 0 ? null : line.slice(at, at + wanted.length);
 }
+
+/** Cuts a line so that every sentence to check ends its own piece, with the words before it. The rest closes the last one. */
+export function cutAtSentences<T extends { sentence: string }>(line: string, marks: T[]): { before: string; mark: T | null; after: string }[] {
+  const pieces: { before: string; mark: T | null; after: string }[] = [];
+  let from = 0;
+  for (const { mark, at } of marks.map((mark) => ({ mark, at: line.indexOf(mark.sentence) })).sort((a, b) => a.at - b.at)) {
+    if (at < from) continue;
+    pieces.push({ before: line.slice(from, at), mark, after: "" });
+    from = at + mark.sentence.length;
+  }
+  const last = pieces.at(-1);
+  if (!last) return [{ before: line, mark: null, after: "" }];
+  last.after = line.slice(from);
+  return pieces;
+}

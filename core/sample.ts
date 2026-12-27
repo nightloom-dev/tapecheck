@@ -1,4 +1,4 @@
-import type { Excerpt, Person } from "./quotes";
+import { type Excerpt, type Person, quoteFrom } from "./quotes";
 
 /** Everything here is invented: the people, the shows and the words. The sample runs through the same steps as a real
  *  check, and only the search is replaced by this list. */
@@ -104,3 +104,11 @@ export const SAMPLE_EXCERPTS: Excerpt[] = [
     ]),
   },
 ];
+
+/** A finished check for the first screen: which line of which excerpt answers "it makes the app better". */
+export const SAMPLE_SENTENCE = "And the answer is we built it, it works, and I think it makes the app better.";
+export const SAMPLE_ANSWER = ([["sample-pilot", 2], ["sample-midnight", 2], ["sample-raise", 1], ["sample-cart", 1]] as const).map(([episodeId, line]) => {
+  const excerpt = SAMPLE_EXCERPTS.find((one) => one.episodeId === episodeId)!;
+  const { lines, first, last } = quoteFrom(excerpt.lines, line, line, DANA)!;
+  return { ...excerpt, lines, quote: { first, last, main: episodeId === "sample-midnight" } };
+});
