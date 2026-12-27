@@ -1,4 +1,5 @@
-export type Line = { speaker: string; host: boolean; seconds: number; text: string };
+/** `theirs`: said by the person the check is about. */
+export type Line = { speaker: string; host: boolean; theirs: boolean; seconds: number; text: string };
 
 export type Person = { slug: string; name: string; about: string };
 
@@ -29,18 +30,20 @@ const words = (name: string) =>
     .filter(Boolean);
 
 const TITLES = new Set(["dr", "mr", "mrs", "ms", "prof", "professor", "sir", "senator", "president", "governor"]);
+const GENERATIONS = new Set(["jr", "sr", "ii", "iii", "iv"]);
 
-/** The archive writes "Dr. Dana Whitlock" or "Whitlock" for the same person, so the family name decides,
- *  and a different first name rules a relative out. */
+/** Compares names, for speakers the archive did not recognise. It writes "Dr. Dana Whitlock", "Dan Whitlock" or "Whitlock"
+ *  for the same person. A first name, an initial or a "Jr." that the person does not have means a relative or a namesake:
+ *  losing a quote is better than giving somebody the words of another. */
 export function isSpokenBy(speaker: string, person: string): boolean {
-  const wanted = words(person);
-  const family = wanted.at(-1);
+  const known = words(person);
+  const family = known.findLast((word) => !GENERATIONS.has(word));
   const spoken = words(speaker);
   if (!family || !spoken.includes(family)) return false;
   const given = spoken.filter((word) => word !== family && !TITLES.has(word));
-  const known = wanted.slice(0, -1);
-  if (!given.length || !known.length) return true;
-  return given.some((word) => known.some((name) => word.startsWith(name) || name.startsWith(word)));
+  if (known.some((word) => GENERATIONS.has(word) && !given.includes(word))) return false;
+  if (!given.length) return true;
+  return given.every((word) => (GENERATIONS.has(word) ? known.includes(word) : known.some((name) => name !== family && name.startsWith(word))));
 }
 
 /** One turn in the archive can last a minute. Cut into sentences, a quote is as long as its thought. A few words like "Yes."
@@ -62,11 +65,11 @@ export function bySentence({ text, ...line }: Line, end: number): Line[] {
 
 /** Copies the lines `first` to `last` if the person spoke every one of them. The model proposes the numbers,
  *  so everything about them is checked here. */
-export function quoteFrom(lines: Line[], first: number, last: number, person: string): Quote | null {
+export function quoteFrom(lines: Line[], first: number, last: number): Quote | null {
   if (!Number.isInteger(first) || !Number.isInteger(last)) return null;
   if (first < 0 || last < first || last >= lines.length || last - first >= LONGEST_QUOTE) return null;
   const quoted = lines.slice(first, last + 1);
-  if (!quoted.every((line) => isSpokenBy(line.speaker, person) && line.text.trim())) return null;
+  if (!quoted.every((line) => line.theirs && line.text.trim())) return null;
   const from = Math.max(0, first - LINES_AROUND);
   return { lines: lines.slice(from, last + 1 + LINES_AROUND), first: first - from, last: last - from };
 }

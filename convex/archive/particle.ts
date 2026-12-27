@@ -1,5 +1,5 @@
 import { EARLIER_MEANS } from "../../core/dates";
-import { type Excerpt, isSpokenBy, type Person } from "../../core/quotes";
+import type { Excerpt, Person } from "../../core/quotes";
 import { mostFrequentShow } from "../../core/shows";
 import { askArchive, requestId } from "./firecrawl";
 import { readExcerpts, readOriginal, readPeople, readShows } from "./shapes";
@@ -25,7 +25,7 @@ export async function findExcerpts(check: string, person: Person, topic: string,
     const options = { semantic_search: topic, until, context: LINES_AROUND, limit: RESULTS, ...where };
     const { data, cost } = await askArchive("podcasts/episodes/search", options, await requestId(`${check} ${step}`));
     await pay(step, cost);
-    return readExcerpts(data, person).filter((excerpt) => excerpt.lines.some((line) => isSpokenBy(line.speaker, person.name)));
+    return readExcerpts(data, person).filter((excerpt) => excerpt.lines.some((line) => line.theirs));
   };
 
   const byPerson = await search("search", { entity_id: person.slug, role: "speaker" });

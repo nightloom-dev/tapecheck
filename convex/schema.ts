@@ -9,7 +9,7 @@ export const speaker = v.object({
   suggested: v.optional(v.string()),
 });
 
-export const line = v.object({ speaker: v.string(), host: v.boolean(), seconds: v.number(), text: v.string() });
+export const line = v.object({ speaker: v.string(), host: v.boolean(), theirs: v.boolean(), seconds: v.number(), text: v.string() });
 
 export const person = v.object({ slug: v.string(), name: v.string(), about: v.string() });
 

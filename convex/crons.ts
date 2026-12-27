@@ -1,11 +1,13 @@
 import { cancel, cleanup } from "@convex-dev/workflow";
 import { cronJobs } from "convex/server";
+import { v } from "convex/values";
 import { components, internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { internalMutation, type MutationCtx } from "./_generated/server";
 
-/** Rows per run. When more is left, the next run starts at once. */
-const AT_ONCE = 20;
+/** Rows per run. When more is left, the next run starts as soon as these are gone. */
+const AT_ONCE = 50;
+const NEXT_RUN = 5000;
 
 const crons = cronJobs();
 crons.interval("erase what is older than a day", { minutes: 15 }, internal.crons.eraseExpired, {});
@@ -27,14 +29,25 @@ async function eraseRecording(ctx: MutationCtx, { _id }: Doc<"recordings">) {
   await ctx.db.delete("recordings", _id);
 }
 
+/** A long interview is a lot of text, so every row goes in a transaction of its own and one that fails holds up no other. */
+export const eraseOne = internalMutation({
+  args: { row: v.union(v.object({ check: v.id("checks") }), v.object({ recording: v.id("recordings") })) },
+  handler: async (ctx, { row }) => {
+    const check = "check" in row ? await ctx.db.get("checks", row.check) : null;
+    if (check) await eraseCheck(ctx, check);
+    const recording = "recording" in row ? await ctx.db.get("recordings", row.recording) : null;
+    if (recording) await eraseRecording(ctx, recording);
+  },
+});
+
 export const eraseExpired = internalMutation({
   args: {},
   handler: async (ctx) => {
     const now = Date.now();
     const checks = await ctx.db.query("checks").withIndex("by_expiry", (q) => q.lt("expiresAt", now)).take(AT_ONCE);
-    for (const check of checks) await eraseCheck(ctx, check);
     const recordings = await ctx.db.query("recordings").withIndex("by_expiry", (q) => q.lt("expiresAt", now)).take(AT_ONCE);
-    for (const recording of recordings) await eraseRecording(ctx, recording);
-    if (checks.length === AT_ONCE || recordings.length === AT_ONCE) await ctx.scheduler.runAfter(0, internal.crons.eraseExpired, {});
+    const rows = [...checks.map(({ _id }) => ({ check: _id })), ...recordings.map(({ _id }) => ({ recording: _id }))];
+    for (const row of rows) await ctx.scheduler.runAfter(0, internal.crons.eraseOne, { row });
+    if (checks.length === AT_ONCE || recordings.length === AT_ONCE) await ctx.scheduler.runAfter(NEXT_RUN, internal.crons.eraseExpired, {});
   },
 });

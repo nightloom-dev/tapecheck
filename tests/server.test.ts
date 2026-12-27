@@ -4,7 +4,7 @@ import workflow from "@convex-dev/workflow/test";
 import { convexTest, type TestConvex } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { MOST_A_CHECK_COSTS } from "../core/credits";
-import { DAY } from "../core/dates";
+import { DAY, HOUR } from "../core/dates";
 import { api, internal } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
 import schema from "../convex/schema";
@@ -19,7 +19,7 @@ type Call = { tool: string; options: Record<string, unknown>; id: string };
 let t: TestConvex<typeof schema>;
 let calls: Call[];
 /** Lets a test break a service: return a status to answer with it instead. */
-let breaks: (path: string, call: Call | null) => number | null;
+let breaks: (path: string, call: Call | null, body: string) => number | null;
 
 beforeEach(() => {
   vi.useFakeTimers({ now: Date.parse("2026-12-27T12:00:00Z") });
@@ -33,10 +33,10 @@ beforeEach(() => {
     const asked = body.alexandria as { capability: string; options: Record<string, unknown> } | undefined;
     const call = asked ? { tool: asked.capability, options: asked.options, id: new Headers(init?.headers).get("x-request-id")! } : null;
     if (call) calls.push(call);
-    const status = breaks(url.pathname, call);
+    const status = breaks(url.pathname, call, String(init?.body));
     return status ? Response.json({ error: "broken" }, { status }) : Response.json(standIn(url.pathname, body));
   });
-  t = convexTest(schema, modules);
+  t = convexTest({ schema, modules, transactionLimits: true });
   workflow.register(t);
   rateLimiter.register(t);
 });
@@ -146,6 +146,14 @@ describe("limits", () => {
     await expect(ask()).rejects.toMatchObject({ data: { kind: "limit" } });
     await ask("Alex Rowe", BEN);
   });
+
+  test("one network with ever new keys leaves the sample to the others", async () => {
+    const open = (ip: string, visitor: number) =>
+      t.withRequestMetadata({ ip }).mutation(api.listening.recordings.startSample, { visitorKey: visitor.toString(16).padStart(64, "0") });
+    for (let visitor = 0; visitor < 80; visitor++) await open("203.0.113.7", visitor);
+    await expect(open("203.0.113.7", 80)).rejects.toMatchObject({ data: { kind: "limit" } });
+    await open("198.51.100.1", 81);
+  });
 });
 
 describe("privacy", () => {
@@ -173,6 +181,34 @@ describe("privacy", () => {
     });
     expect(left).toEqual([0, 0, 0, 0, 0, 0]);
   });
+
+  test("very long interviews do not hold up the erasing", async () => {
+    const expiresAt = Date.now() - 1;
+    await t.run(async (ctx) => {
+      const row = { visitor: BEN, title: "", source: "file" as const, speakers: [], finished: true, expiresAt };
+      await Promise.all([1, 2, 3, 4].map(() => ctx.db.insert("recordings", row)));
+    });
+    for (const recording of await t.run(async (ctx) => (await ctx.db.query("recordings").collect()).map((row) => row._id)))
+      await t.run(async (ctx) => {
+        for (let order = 0; order < 500; order++) await ctx.db.insert("lines", { recording, order, label: "A", seconds: order, text: "語".repeat(4000) });
+      });
+    await t.mutation(internal.crons.eraseExpired, {});
+    await settle();
+    expect(await t.run(async (ctx) => (await ctx.db.query("recordings").collect()).length)).toBe(0);
+  });
+
+  test("a sentence is erased together with its interview", async () => {
+    const recording = await t.mutation(api.listening.recordings.startSample, { visitorKey: ANNA });
+    await settle();
+    vi.setSystemTime(Date.now() + DAY - HOUR);
+    const { lines } = await t.query(api.listening.recordings.open, { visitorKey: ANNA, recording });
+    const check = await t.mutation(api.checks.checks.checkLine, { visitorKey: ANNA, line: lines[3]!._id });
+    await settle();
+    vi.setSystemTime(Date.now() + HOUR + 1);
+    await t.mutation(internal.crons.eraseExpired, {});
+    await settle();
+    await expect(open(check)).rejects.toThrow();
+  });
 });
 
 describe("listening", () => {
@@ -198,6 +234,35 @@ describe("listening", () => {
     const id = await check();
     await settle();
     expect(await open(id)).toMatchObject({ stage: "done", name: "Alex Rowe", sentence: SENTENCE, heardIn: "Morning show" });
+  });
+
+  test("a second click does not pay a second time", async () => {
+    const recording = await start();
+    await say(recording, 0, SENTENCE);
+    await t.mutation(api.listening.recordings.nameSpeaker, { visitorKey: ANNA, recording, label: "A", name: "Alex Rowe" });
+    const line = (await page(recording)).lines[0]!._id;
+    const click = () => t.mutation(api.checks.checks.checkLine, { visitorKey: ANNA, line });
+    expect(await click()).toBe(await click());
+    expect(await credits()).toMatchObject({ reserved: MOST_A_CHECK_COSTS });
+    // The mark arrives after the check, and must not cut the checked line.
+    await settle();
+    expect((await page(recording)).statements).toEqual([]);
+  });
+
+  test("endless text reaches Claude only up to a limit", async () => {
+    const recording = await start();
+    const asked: number[] = [];
+    breaks = (path, _, body) => (path === "/v1/messages" ? (asked.push(body.length), null) : null);
+    for (let order = 0; order < 200; order++) {
+      await say(recording, order, "word ".repeat(800));
+      if (order % 5 === 0) await settle();
+    }
+    await settle();
+    expect((await page(recording)).lines.length).toBe(15);
+    expect(asked.reduce((sum, length) => sum + length, 0)).toBeLessThan(120_000);
+    await t.mutation(api.listening.recordings.finish, { visitorKey: ANNA, recording });
+    await say(recording, 300, "Too late.");
+    expect((await page(recording)).lines.length).toBe(15);
   });
 
   test("goes on when Claude cannot mark", async () => {

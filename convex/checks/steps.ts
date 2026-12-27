@@ -76,7 +76,7 @@ export const readTape = internalAction({
     const { mentions, main } = await chooseEarlier(person!.name, sentence, excerpts);
     const quotes = mentions.flatMap(({ excerpt: number, first, last }) => {
       const excerpt = excerpts[number];
-      const quote = excerpt && quoteFrom(excerpt.lines, first, last, person!.name);
+      const quote = excerpt && quoteFrom(excerpt.lines, first, last);
       return quote ? [{ excerpt, quote, main: number === main }] : [];
     });
     // One mark per episode on the time line, and always exactly one main quote.
