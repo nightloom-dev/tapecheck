@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { timecode } from "../../core/dates";
 import { cutAtSentences } from "../../core/quotes";
 import { NOBODY, type Turn } from "../../core/turns";
-import { CHECK_NAMES } from "./messages";
+import { checkName } from "./messages";
 import { checkOf, type Picked, type Recording, voice } from "./recording";
 
 type Props = { row: Recording; picked: Picked | null; pick: (picked: Picked) => void; speaking: Turn | null };
@@ -16,6 +16,7 @@ export function Transcript({ row, picked, pick, speaking }: Props) {
           const one: Picked = { line, statement: piece.mark ?? undefined };
           const on = picked?.line._id === line._id && picked.statement?._id === one.statement?._id;
           const check = checkOf(row, one);
+          const state = check ? checkName(check) : "Check";
           return (
             <Piece key={`${line._id}${index}`} on={on} marked={!!piece.mark}>
               <span className="small mute">{index ? "" : timecode(line.seconds)}</span>
@@ -26,8 +27,8 @@ export function Transcript({ row, picked, pick, speaking }: Props) {
                 {piece.after}
               </p>
               {line.label !== NOBODY && (
-                <button className="btn" aria-pressed={on} aria-label={`${check ? CHECK_NAMES[check.stage] : "Check"}: ${piece.mark?.sentence ?? line.text}`} onClick={() => pick(one)}>
-                  {check ? CHECK_NAMES[check.stage] : "Check"}
+                <button className="btn" aria-pressed={on} aria-label={`${state}: ${piece.mark?.sentence ?? line.text}`} onClick={() => pick(one)}>
+                  {state}
                 </button>
               )}
             </Piece>

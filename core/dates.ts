@@ -7,6 +7,14 @@ export const KEPT_FOR = DAY;
 /** The same press tour repeats itself, so "earlier" starts two months before. */
 export const EARLIER_MEANS = 60 * DAY;
 
+/** The day a form means, at noon, so that it is the same day on the reader's own calendar. */
+export const dayTyped = (value: string) => new Date(`${value}T12:00`).getTime();
+/** 2026-12-27, as a date field wants it. */
+export const dayToType = (date: number) => new Date(date).toLocaleDateString("sv-SE");
+
+/** The later of the two statements is not always a new one: an old interview can be checked too. */
+export const nowOrLater = (saidAt: number) => (Date.now() - saidAt < 2 * DAY ? "Now" : "Later");
+
 const plural = (count: number, unit: string) => `${count} ${unit}${count === 1 ? "" : "s"}`;
 
 /** "5 years 9 months", "4 months", "12 days". */

@@ -1,8 +1,9 @@
 import type { CSSProperties } from "react";
 import { useId } from "react";
-import { publishedDay, readersDay, timeBetween } from "../../core/dates";
+import { nowOrLater, publishedDay, readersDay, timeBetween } from "../../core/dates";
 import { timeline } from "../../core/timeline";
 import { type Mention, wordsOf } from "./mention";
+import { mentionsFound } from "./messages";
 
 const place = (at: number) => ({ "--at": at }) as CSSProperties;
 
@@ -14,8 +15,8 @@ export function TimeLine({ mentions, picked, pick, saidAt, sentence, from }: { m
   return (
     <section className="time" aria-labelledby={`${name}title`}>
       <header>
-        <h2 id={`${name}title`}>{count === 1 ? "1 earlier mention" : `${count} earlier mentions`}</h2>
-        <p className="mute">{count === 1 ? "There may be more: not every podcast is on the tape." : "Pick a row to put it next to today’s words."}</p>
+        <h2 id={`${name}title`}>{mentionsFound(count)}</h2>
+        <p className="mute">{count === 1 ? "There may be more: not every podcast is in the archive." : "AI chose which one opens first. Pick any row to compare it."}</p>
         <ol className="scale" data-many={ticks.length > 5} aria-hidden="true">
           {ticks.map((tick) => (
             <li key={tick.at} style={place(tick.at)}>
@@ -43,7 +44,7 @@ export function TimeLine({ mentions, picked, pick, saidAt, sentence, from }: { m
       <div className="row today">
         <span className="when">
           <b>{readersDay(saidAt)}</b>
-          <span className="mute">Now</span>
+          <span className="mute">{nowOrLater(saidAt)}</span>
         </span>
         <span className="what">
           <span className="words">{sentence}</span>

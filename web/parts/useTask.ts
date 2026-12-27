@@ -16,5 +16,5 @@ export function useTask() {
       setBusy(false);
     }
   };
-  return { busy, problem, run };
+  return { busy, problem, run, reset: () => setProblem("") };
 }

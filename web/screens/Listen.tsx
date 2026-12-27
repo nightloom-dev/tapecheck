@@ -5,7 +5,8 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { useLive } from "../audio/recorder";
 import { Panel } from "../parts/Panel";
-import { checkOf, type Picked, type Recording } from "../parts/recording";
+import { explain } from "../parts/messages";
+import { checkOf, nameOf, type Picked, type Recording } from "../parts/recording";
 import { Foot, Top } from "../parts/Top";
 import { Transcript } from "../parts/Transcript";
 import { useTask } from "../parts/useTask";
@@ -30,15 +31,25 @@ function Interview({ row }: { row: Recording }) {
   const here = live?.recording === row._id ? live : null;
   const [picked, setPicked] = useState(() => fromAddress(row));
   const checkLine = useMutation(api.checks.checks.checkLine);
-  const { busy, problem, run } = useTask();
+  const { busy, problem, run, reset } = useTask();
 
   const start = ({ line, statement }: Picked) => run(() => checkLine({ visitorKey, line: line._id, statement: statement?._id }));
   const pick = (next: Picked | null) => {
     setPicked(next);
     history.replaceState(null, "", next ? `#${next.statement?._id ?? next.line._id}` : location.pathname);
-    const named = next && row.speakers.find((speaker) => speaker.label === next.line.label)?.name;
-    if (next && named && !checkOf(row, next)) void start(next);
+    if (next && nameOf(row, next.line.label) && !checkOf(row, next)) void start(next);
+    else reset();
   };
+  const close = () => {
+    document.querySelector<HTMLElement>('.lines [aria-pressed="true"]')?.focus();
+    pick(null);
+  };
+  useEffect(() => {
+    if (!picked) return;
+    const leave = (event: KeyboardEvent) => event.key === "Escape" && close();
+    addEventListener("keydown", leave);
+    return () => removeEventListener("keydown", leave);
+  });
   const newest = useNewest(row.lines.length, here?.speaking?.text, !!here);
 
   return (
@@ -55,7 +66,7 @@ function Interview({ row }: { row: Recording }) {
         </div>
         <div className="listen" data-picked={!!picked}>
           <Transcript row={row} picked={picked} pick={pick} speaking={here?.speaking ?? null} />
-          <Panel row={row} picked={picked} busy={busy} problem={problem} start={start} close={() => pick(null)} />
+          <Panel row={row} picked={picked} busy={busy} problem={problem} start={start} close={close} />
         </div>
         {newest && (
           <button className="btn newest" onClick={newest}>
@@ -76,7 +87,7 @@ function Status({ row, live }: { row: Recording; live: ReturnType<typeof useLive
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, [running]);
-  if (row.source === "sample") return <p className="mute">Pick a marked sentence to see what the same person said before.</p>;
+  if (row.source === "sample") return <p className="mute">{row.finished ? "Pick a marked sentence to see what the same person said before." : "Replaying a sample interview."}</p>;
   if (running)
     return (
       <div className="acts">
@@ -89,7 +100,7 @@ function Status({ row, live }: { row: Recording; live: ReturnType<typeof useLive
         </button>
       </div>
     );
-  if (live?.state === "failed") return <p role="alert">Transcription stopped. Everything heard so far is below and can be checked.</p>;
+  if (live?.state === "failed") return <p role="alert">Transcription stopped. {live.error ? `${explain(live.error)} ` : ""}Everything heard so far is below and can be checked.</p>;
   return <p className="mute">{row.finished ? "Finished. Every sentence can still be checked." : "Not listening in this tab. Sentences heard so far can be checked."}</p>;
 }
 

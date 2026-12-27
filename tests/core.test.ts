@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { readExcerpts } from "../convex/archive/shapes";
 import { canAffordCheck, dayOf, MOST_A_CHECK_COSTS } from "../core/credits";
-import { timeBetween, timecode } from "../core/dates";
+import { timeBetween, timecode, dayToType, dayTyped, nowOrLater } from "../core/dates";
 import { linkAtMoment, webLink } from "../core/links";
 import { bySentence, cutAtSentences, findSentence, isSpokenBy, quoteFrom, type Line } from "../core/quotes";
 import { networkOf } from "../core/network";
@@ -180,4 +180,10 @@ test("a network has another name every day, and all of an IPv6 network has one n
   expect(await networkOf("203.0.113.7", today)).not.toBe(await networkOf("203.0.113.8", today));
   expect(await networkOf("2001:db8:1:2:3:4:5:6", today)).toBe(await networkOf("2001:db8:1:2:aaaa::1", today));
   expect(await networkOf("127.0.0.1", today)).toBeNull();
+});
+
+test("a typed day is the same day on the reader's calendar, and an old interview is not called now", () => {
+  expect(dayToType(dayTyped("2024-05-20"))).toBe("2024-05-20");
+  expect(nowOrLater(Date.now())).toBe("Now");
+  expect(nowOrLater(dayTyped("2024-05-20"))).toBe("Later");
 });

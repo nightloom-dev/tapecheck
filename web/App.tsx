@@ -3,7 +3,7 @@ import { Component, type ReactNode } from "react";
 import type { Id } from "../convex/_generated/dataModel";
 import { explain } from "./parts/messages";
 import { Top } from "./parts/Top";
-import { usePath } from "./router";
+import { to, usePath } from "./router";
 import { Check } from "./screens/Check";
 import { Home } from "./screens/Home";
 import { Listen } from "./screens/Listen";
@@ -32,6 +32,11 @@ class Catch extends Component<{ children: ReactNode }, { error: unknown }> {
           <div className="title">
             <h1>Nothing to show</h1>
             <p role="alert">{explain(error instanceof ConvexError ? error : new ConvexError({ kind: "missing" }))}</p>
+          </div>
+          <div className="state">
+            <a className="btn first" {...to("/")}>
+              Start a new check
+            </a>
           </div>
         </main>
       </>

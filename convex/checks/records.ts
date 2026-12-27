@@ -10,7 +10,7 @@ const ANSWER_WITHIN = 15 * 60 * 1000;
 const check = v.id("checks");
 
 /** Two searches of 15 episodes, some with more than one stretch of talk. */
-const MOST_EXCERPTS = 60;
+export const MOST_EXCERPTS = 60;
 
 export const read = internalQuery({
   args: { check },

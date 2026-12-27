@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { readersDay } from "../../core/dates";
+import { nowOrLater, readersDay } from "../../core/dates";
 import { areShort, type Mention, Steps, Then, usePicked } from "./mention";
 import { TimeLine } from "./TimeLine";
 
@@ -8,7 +8,7 @@ type Props = {
   sentence: string;
   saidAt: number;
   sample: boolean;
-  /** Where today's words come from, in one line. */
+  /** Where the later words come from, in one line. */
   from: string;
   children?: ReactNode;
 };
@@ -35,7 +35,7 @@ export function Now({ sentence, saidAt, big, children }: { sentence: string; sai
     <article className="side now">
       <header>
         <h2>
-          <span className="mute">Now</span> <time dateTime={new Date(saidAt).toISOString()}>{readersDay(saidAt)}</time>
+          <span className="mute">{nowOrLater(saidAt)}</span> <time dateTime={new Date(saidAt).toISOString()}>{readersDay(saidAt)}</time>
         </h2>
       </header>
       <blockquote className={big ? "words big" : "words"}>{sentence}</blockquote>
