@@ -25,3 +25,24 @@ jobs:
           cache: npm
       - run: npm ci
       - run: bash scripts/verify
+
+  browser:
+    name: browser
+    runs-on: ubuntu-latest
+    env:
+      CONVEX_AGENT_MODE: anonymous
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Start a local Convex server
+        run: |
+          npx convex dev > convex.log 2>&1 &
+          timeout 120 bash -c 'until grep -q "functions ready" convex.log; do sleep 1; done' || { cat convex.log; exit 1; }
+      - run: npx playwright test
+      - if: failure()
+        run: tail -100 convex.log
