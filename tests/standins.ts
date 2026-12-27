@@ -61,12 +61,13 @@ function claude(material: Material): Json {
   return { mentions, main: mentions[1]?.excerpt ?? mentions[0]?.excerpt ?? null };
 }
 
-/** Answers a request the way the real service would, or null for an address that is not ours. */
-export function standIn(path: string, body: Json): Json | null {
+/** Answers a request the way the real service would, or null for an address that is not ours. A free answer leaves the
+ *  day's credits of the local server alone. */
+export function standIn(path: string, body: Json, free = false): Json | null {
   if (path === "/v2/scrape") {
     const { capability, options } = body.alexandria as { capability: string; options: Json };
     const { data, cost } = archive(capability, options);
-    return { success: true, data: { alexandria: [{ provider: "particle", capability, creditsCost: cost, data }] } };
+    return { success: true, data: { alexandria: [{ provider: "particle", capability, creditsCost: free ? 0 : cost, data }] } };
   }
   if (path === "/v1/messages") {
     const text = JSON.stringify(claude(JSON.parse((body.messages as { content: string }[])[0]!.content) as Material));

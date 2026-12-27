@@ -45,17 +45,18 @@ const Arrow = ({ left }: { left?: boolean }) => (
   </svg>
 );
 
-/** All mentions lie on top of each other and one is seen, so picking another never moves the page. */
+/** All mentions lie on top of each other and one is seen, so picking another never moves the page. The steps stay outside of
+ *  them: a button inside would vanish under the finger, and take the keyboard focus with it. */
 export function Then({ mentions, picked, saidAt, sample, big, steps }: { mentions: Mention[]; picked: number; saidAt: number; sample: boolean; big: boolean; steps: ReactNode }) {
   return (
     <div className="stack">
+      {steps}
       {mentions.map((mention, index) => (
         <article key={`${mention.link}${mention.quote.first}`} className="side then" hidden={index !== picked}>
           <header>
             <h2>
               <span className="mute">Then</span> <time dateTime={new Date(mention.publishedAt).toISOString()}>{publishedDay(mention.publishedAt)}</time>
             </h2>
-            {steps}
           </header>
           <p className="gap">{timeBetween(mention.publishedAt, saidAt)} earlier</p>
           <blockquote className={big ? "words big" : "words"}>{wordsOf(mention)}</blockquote>

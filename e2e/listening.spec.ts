@@ -1,26 +1,8 @@
-import { expect, type Page, test, type WebSocketRoute } from "@playwright/test";
-
-/** Speaks for AssemblyAI. The test says the words, the page sends whatever its microphone hears. */
-async function transcription(page: Page) {
-  const sockets: WebSocketRoute[] = [];
-  let pieces = 0;
-  await page.routeWebSocket(/streaming\.assemblyai\.com/, (socket) => {
-    sockets.push(socket);
-    socket.onMessage((message) => {
-      if (typeof message !== "string") pieces += 1;
-      else if (JSON.parse(message).type === "Terminate") void socket.close({ code: 1000 });
-    });
-  });
-  const say = (label: string, text: string, turn_order: number, end_of_turn = true) =>
-    sockets.at(-1)!.send(JSON.stringify({ type: "Turn", turn_order, end_of_turn, speaker_label: label, transcript: text, words: [{ start: turn_order * 1000 }] }));
-  return { sockets, say, pieces: () => pieces };
-}
+import { expect, test } from "@playwright/test";
+import { turnOnMicrophone } from "./transcription";
 
 test("words appear while people speak, and survive a broken connection", async ({ page }) => {
-  const service = await transcription(page);
-  await page.goto("/");
-  await page.getByRole("button", { name: "Microphone" }).click();
-  await page.waitForURL("**/listen/**");
+  const service = await turnOnMicrophone(page);
   await expect.poll(service.pieces).toBeGreaterThan(5);
 
   service.say("A", "Should trams", 0, false);
@@ -38,4 +20,28 @@ test("words appear while people speak, and survive a broken connection", async (
   await page.reload();
   await expect(page.getByText("Should trams be free?")).toBeVisible();
   await expect(page.getByText("And after the break?")).toBeVisible();
+});
+
+test("a sentence said out loud is checked next to the interview", async ({ page }) => {
+  const service = await turnOnMicrophone(page);
+  await expect.poll(service.pieces).toBeGreaterThan(5);
+  service.say("A", "What do you think?", 0);
+  service.say("B", "Good question. Trams should always be free.", 1);
+
+  // The marked half has its own button, and a voice needs a name before the search.
+  await page.getByRole("button", { name: "Check: Trams should always be free." }).click();
+  const panel = page.getByRole("complementary", { name: "Check" });
+  await expect(panel.getByRole("heading", { name: "Who is Voice B?" })).toBeVisible();
+  await panel.getByRole("textbox").fill("Alex Rowe");
+  await panel.getByRole("button", { name: "Save and check" }).click();
+
+  await expect(panel.getByRole("heading", { name: "Then 11 Feb 2022" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Found: Trams should always be free." })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".lines").getByText("Alex Rowe")).toBeVisible();
+
+  // The full page leads back to the same sentence.
+  await panel.getByRole("link", { name: "Open on a full page" }).click();
+  await expect(page.getByRole("heading", { name: "Alex Rowe", level: 1 })).toBeVisible();
+  await page.getByRole("link", { name: "Back to the interview" }).click();
+  await expect(panel.getByRole("heading", { name: "Then 11 Feb 2022" })).toBeVisible();
 });

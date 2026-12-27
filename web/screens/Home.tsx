@@ -45,7 +45,7 @@ export function Home() {
               <li>
                 <b>Browser tab</b>
                 <span className="mute">{canShareTab ? "An interview playing in another tab" : "Works in a browser on a computer"}</span>
-                <button className="btn" onClick={() => listen("tab")} disabled={busy || !canShareTab} aria-label="Share a browser tab">
+                <button className="btn" onClick={() => listen("tab")} disabled={busy || !canShareTab}>
                   Share a tab
                 </button>
               </li>
