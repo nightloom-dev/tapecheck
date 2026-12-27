@@ -19,7 +19,8 @@ export const markStatements = (lines: HeardLine[]) =>
 
 Mark a sentence when the speaker states a position, a promise, a prediction, a personal habit or a judgement about a subject \
 they have probably discussed in public before. Leave out questions, small talk, stories, plain facts about the day, and \
-sentences that make no sense on their own. Most lines contain nothing to mark. Mark at most 3 sentences, only in lines where \
+sentences that make no sense on their own. When several sentences of a \
+turn make one point, mark only the one that names its subject. Most lines contain nothing to mark. Mark at most 3 sentences, only in lines where \
 "fresh" is true; the other lines are context.
 
 "sentence" is copied from the line letter by letter, one sentence, without changes.
