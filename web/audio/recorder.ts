@@ -10,6 +10,8 @@ import { transcribe, type State } from "./transcribe";
 type Live = {
   recording: Id<"recordings">;
   state: State;
+  /** Why it stopped by itself. */
+  error?: unknown;
   /** The turn being spoken now. Finished turns come back from the server. */
   speaking: Turn | null;
   stop: () => void;
@@ -46,8 +48,8 @@ export async function record(convex: ConvexReactClient, source: Source, file?: F
       const { label, seconds, text } = turn;
       if (turn.finished) void convex.mutation(api.listening.lines.add, { visitorKey, recording, order, label, seconds, text });
     },
-    onState: (state) => {
-      if (mine()) change({ state });
+    onState: (state, error) => {
+      if (mine()) change({ state, error });
       if (state !== "ended" && state !== "failed") return;
       if (mine()) removeEventListener("beforeunload", warn);
       void convex.mutation(api.listening.recordings.finish, { visitorKey, recording });

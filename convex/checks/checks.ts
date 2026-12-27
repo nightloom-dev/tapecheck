@@ -4,15 +4,16 @@ import { KEPT_FOR } from "../../core/dates";
 import { components, internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, mutation, type MutationCtx, query } from "../_generated/server";
-import { own, requireVisitor, visitorKey } from "../visitors/access";
-import { reserveCredits } from "../visitors/credits";
+import { own, requireDay, requireVisitor, visitorKey } from "../visitors/access";
+import { hasCredits, reserveCredits } from "../visitors/credits";
 import { takeTurn } from "../visitors/limits";
+import { MOST_EXCERPTS } from "./records";
 import { personChosen } from "./run";
 
 const LONGEST_NAME = 80;
 const LONGEST_SENTENCE = 600;
 
-type Asked = Pick<Doc<"checks">, "expiresAt" | "visitor" | "recording" | "line" | "sample" | "name" | "sentence" | "saidAt" | "seconds" | "topic">;
+type Asked = Pick<Doc<"checks">, "expiresAt" | "visitor" | "recording" | "line" | "statement" | "sample" | "name" | "sentence" | "saidAt" | "seconds" | "topic">;
 
 function tidy(text: string, longest: number, what: string): string {
   const clean = text.replace(/\s+/g, " ").trim();
@@ -31,9 +32,9 @@ async function begin(ctx: MutationCtx, asked: Asked): Promise<Id<"checks">> {
   return check;
 }
 
-/** A typed name and sentence. */
+/** A typed name and sentence. Without a day it was said today. */
 export const checkSentence = mutation({
-  args: { visitorKey, name: v.string(), sentence: v.string() },
+  args: { visitorKey, name: v.string(), sentence: v.string(), saidAt: v.optional(v.number()) },
   returns: v.id("checks"),
   handler: (ctx, args) =>
     begin(ctx, {
@@ -41,7 +42,7 @@ export const checkSentence = mutation({
       sample: false,
       name: tidy(args.name, LONGEST_NAME, "name"),
       sentence: tidy(args.sentence, LONGEST_SENTENCE, "sentence"),
-      saidAt: Date.now(),
+      saidAt: args.saidAt === undefined ? Date.now() : requireDay(args.saidAt),
       expiresAt: Date.now() + KEPT_FOR,
     }),
 });
@@ -59,19 +60,21 @@ export const checkLine = mutation({
     if (!name) throw new ConvexError({ kind: "unnamed", label: line!.label });
     const marked = statement?.line === args.line ? statement : null;
     const sentence = tidy(marked?.sentence ?? line!.text.slice(0, LONGEST_SENTENCE), LONGEST_SENTENCE, "sentence");
+    const saidAt = recording.saidAt ?? recording._creationTime;
     // A second click must not pay a second time.
     const same = ctx.db.query("checks").withIndex("by_recording", (q) => q.eq("recording", recording._id));
     for await (const check of same) {
-      if (check.line === args.line && check.sentence === sentence && check.name === name && check.stage !== "failed" && check.stage !== "nothing") return check._id;
+      if (check.line === args.line && check.sentence === sentence && check.name === name && check.saidAt === saidAt && check.stage !== "failed" && check.stage !== "nothing") return check._id;
     }
     return await begin(ctx, {
       visitor,
       recording: recording._id,
       line: args.line,
+      statement: marked?._id,
       sample: recording.source === "sample",
       name,
       sentence,
-      saidAt: recording._creationTime,
+      saidAt,
       // The sentence is a part of the interview and goes with it.
       expiresAt: Math.min(Date.now() + KEPT_FOR, recording.expiresAt),
       seconds: line!.seconds,
@@ -102,8 +105,8 @@ export const stopWaiting = internalMutation({
   },
 });
 
-const shown = ({ _id, recording, line, sample, name, sentence, saidAt, seconds, stage, failure, person, candidates, excerptsRead }: Doc<"checks">) => ({
-  _id, recording, line, sample, name, sentence, saidAt, seconds, stage, failure, person, candidates, excerptsRead,
+const shown = ({ _id, _creationTime, recording, line, statement, sample, name, sentence, saidAt, seconds, stage, failure, person, candidates, excerptsRead }: Doc<"checks">) => ({
+  _id, askedAt: _creationTime, recording, line, statement, sample, name, sentence, saidAt, seconds, stage, failure, person, candidates, excerptsRead,
 });
 
 /** One check with its quotes, oldest first. */
@@ -114,7 +117,7 @@ export const open = query({
     const excerpts = await ctx.db
       .query("excerpts")
       .withIndex("by_check", (q) => q.eq("check", check._id))
-      .take(40);
+      .take(MOST_EXCERPTS);
     const recording = check.recording ? await ctx.db.get("recordings", check.recording) : null;
     const quotes = excerpts.flatMap(({ quote, ...row }) => (quote ? [{ ...row, quote }] : [])).sort((a, b) => a.publishedAt - b.publishedAt);
     return { ...shown(check), heardIn: recording?.title ?? null, quotes: check.stage === "done" ? quotes : [] };
@@ -132,3 +135,6 @@ export const mine = query({
     return rows.map(shown);
   },
 });
+
+/** The first screen says so before anybody types. */
+export const available = query({ args: {}, returns: v.boolean(), handler: (ctx) => hasCredits(ctx, Date.now()) });

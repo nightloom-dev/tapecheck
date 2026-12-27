@@ -138,6 +138,7 @@ describe("limits", () => {
     const results = await Promise.allSettled(["1", "2", "3"].map((letter) => ask("Alex Rowe", letter.repeat(64))));
     expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(2);
     expect(await credits()).toMatchObject({ reserved: 2 * MOST_A_CHECK_COSTS });
+    expect(await t.query(api.checks.checks.available)).toBe(false);
   });
 
   test("one visitor has to wait after a few checks", async () => {
@@ -236,6 +237,24 @@ describe("listening", () => {
     expect(await open(id)).toMatchObject({ stage: "done", name: "Alex Rowe", sentence: SENTENCE, heardIn: "Morning show" });
   });
 
+  test("an older interview is compared with what came before it", async () => {
+    const recording = await start();
+    await say(recording, 0, SENTENCE);
+    await t.mutation(api.listening.recordings.nameSpeaker, { visitorKey: ANNA, recording, label: "A", name: "Alex Rowe" });
+    const line = (await page(recording)).lines[0]!._id;
+    const saidAt = Date.parse("2024-05-20T12:00:00Z");
+    const setDate = (date: number, visitorKey = ANNA) => t.mutation(api.listening.recordings.setDate, { visitorKey, recording, saidAt: date });
+    await expect(setDate(saidAt, BEN)).rejects.toThrow();
+    await expect(setDate(Date.now() + 2 * DAY)).rejects.toMatchObject({ data: { kind: "input", field: "date" } });
+    const today = await t.mutation(api.checks.checks.checkLine, { visitorKey: ANNA, line });
+    await setDate(saidAt);
+    const older = await t.mutation(api.checks.checks.checkLine, { visitorKey: ANNA, line });
+    expect(older).not.toBe(today);
+    await settle();
+    expect((await open(older)).saidAt).toBe(saidAt);
+    expect(calls.filter((call) => call.tool === "podcasts/episodes/search").map((call) => JSON.stringify(call.options).match(/2024-03-21|2026-10-28/)?.[0]).sort()).toEqual(["2024-03-21", "2026-10-28"]);
+  });
+
   test("a second click does not pay a second time", async () => {
     const recording = await start();
     await say(recording, 0, SENTENCE);
@@ -283,9 +302,12 @@ describe("listening", () => {
 });
 
 test("the sample runs through every step without archive credits", async () => {
-  const recording = await t.mutation(api.listening.recordings.startSample, { visitorKey: ANNA });
+  const startSample = () => t.mutation(api.listening.recordings.startSample, { visitorKey: ANNA });
+  const recording = await startSample();
   await settle();
-  const { statements } = await t.query(api.listening.recordings.open, { visitorKey: ANNA, recording });
+  expect(await startSample()).toBe(recording);
+  const { statements, lines, finished } = await t.query(api.listening.recordings.open, { visitorKey: ANNA, recording });
+  expect({ lines: lines.length, finished }).toEqual({ lines: 10, finished: true });
   const check = await t.mutation(api.checks.checks.checkLine, { visitorKey: ANNA, line: statements[0]!.line, statement: statements[0]!._id });
   await settle();
   const { stage, sample, quotes } = await open(check);

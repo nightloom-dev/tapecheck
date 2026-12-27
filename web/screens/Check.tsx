@@ -4,6 +4,7 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { Comparison, Now } from "../parts/Comparison";
 import { areShort } from "../parts/mention";
+import { mentionsFound } from "../parts/messages";
 import { Progress } from "../parts/Progress";
 import { Foot, Top } from "../parts/Top";
 import { to } from "../router";
@@ -17,13 +18,13 @@ export function Check({ check: id }: { check: Id<"checks"> }) {
   const source = (
     <p>
       <b>{from}</b>
-      <span className="mute">{check.seconds === undefined ? "The date is the day you asked." : `${name}, ${timecode(check.seconds)}`}</span>
+      <span className="mute">{check.seconds === undefined ? "Words and date as you typed them." : `${name}, ${timecode(check.seconds)}`}</span>
     </p>
   );
   return (
     <>
       <Top title={name} sample={check.sample}>
-        <a className="btn" {...to(check.recording ? `/listen/${check.recording}#${check.line}` : "/")}>
+        <a className="btn" {...to(check.recording ? `/listen/${check.recording}#${check.statement ?? check.line}` : "/")}>
           {check.recording ? "Back to the interview" : "New check"}
         </a>
       </Top>
@@ -32,6 +33,9 @@ export function Check({ check: id }: { check: Id<"checks"> }) {
           <h1>{name}</h1>
           <p className="mute">{check.person?.about}</p>
         </div>
+        <p className="unseen" role="status">
+          {check.stage === "done" && `${mentionsFound(check.quotes.length)} found`}
+        </p>
         {check.stage === "done" ? (
           <Comparison mentions={check.quotes} sentence={check.sentence} saidAt={check.saidAt} sample={check.sample} from={from}>
             {source}

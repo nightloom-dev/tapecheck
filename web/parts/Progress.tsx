@@ -9,26 +9,32 @@ import { useTask } from "./useTask";
 export type OpenCheck = FunctionReturnType<typeof api.checks.checks.open>;
 
 const FAILED = {
-  person: ["This person is not on the tape", "Check the spelling, or use the name they appear under in podcasts."],
   archive: ["The search did not answer", "Podcast search is not available right now. Try again in a minute."],
   reading: ["The search stopped before the end", "Earlier podcasts were found, but reading them failed. Try again in a minute."],
   unanswered: ["Nobody was picked", "Several people have this name and none was chosen, so the check stopped."],
 } as const;
 
-/** Everything a check can be before it has an answer: working, asking, empty or stopped. */
+/** Why there is no answer, and what helps. */
+function explainEnd({ stage, failure, name, person, sample, excerptsRead }: OpenCheck): readonly [string, string] {
+  if (failure === "person")
+    return [`No podcasts with ${name}`, sample ? "This sample only has earlier interviews with Dana Whitlock. Try one of the sentences she says." : "Check the spelling, or use the name they appear under in podcasts."];
+  if (stage === "failed") return FAILED[failure ?? "archive"];
+  const read = excerptsRead ? `We read ${excerptsRead === 1 ? "1 excerpt" : `${excerptsRead} excerpts`} with ${person?.name ?? name}. None was about this.` : `We found no earlier words by ${person?.name ?? name} about this.`;
+  return ["Nothing earlier found", `${read} There may be podcasts we do not have.`];
+}
+
+/** Everything a check can be before it has an answer: working, asking, empty or stopped. `retry` replaces the form that
+ *  starts over with other words. */
 export function Progress({ check, retry }: { check: OpenCheck; retry?: ReactNode }) {
   if (check.stage === "asking") return <Which check={check} />;
   if (check.stage === "nothing" || check.stage === "failed") {
-    const [title, advice] =
-      check.stage === "failed"
-        ? FAILED[check.failure ?? "archive"]
-        : ["Nothing earlier found", `We found no earlier words by ${check.person?.name ?? check.name} about this. There may be podcasts we do not have.`];
+    const [title, advice] = explainEnd(check);
     return (
       <div className="state">
         <h2>{title}</h2>
         <p className="mute">{advice}</p>
         {retry}
-        {!check.sample && <SentenceForm key={check._id} name={check.name} sentence={check.sentence} action="Check again" />}
+        {!check.sample && !retry && <SentenceForm key={check._id} name={check.name} sentence={check.sentence} saidAt={check.saidAt} action="Check again" />}
       </div>
     );
   }
@@ -74,7 +80,7 @@ function Which({ check }: { check: OpenCheck }) {
       <p role="alert">{problem}</p>
       <details>
         <summary>None of them</summary>
-        <SentenceForm name={check.name} sentence={check.sentence} action="Check again" />
+        <SentenceForm name={check.name} sentence={check.sentence} saidAt={check.saidAt} action="Check again" />
       </details>
     </div>
   );

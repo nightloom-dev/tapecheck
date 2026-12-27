@@ -70,7 +70,7 @@ export function Home() {
           </section>
           <section className="side" aria-labelledby="type">
             <h2 id="type">Check one sentence</h2>
-            <p className="mute">You already know who said it and what they said.</p>
+            <p className="mute">You already know who said it, what they said and when.</p>
             <SentenceForm />
           </section>
         </div>
@@ -100,10 +100,10 @@ export function Home() {
           </div>
           <div>
             <dt>Listen before you repeat it</dt>
-            <dd>We show a few lines of a machine transcript. Every quote links to the podcast it comes from.</dd>
+            <dd>We show a few lines of a machine transcript. Every quote links to its source.</dd>
           </div>
           <div>
-            <dt>Not everything is on the tape</dt>
+            <dt>Not everything is in the archive</dt>
             <dd>Some podcasts are missing and some names are misheard. Finding nothing does not mean nothing was said.</dd>
           </div>
           <div>

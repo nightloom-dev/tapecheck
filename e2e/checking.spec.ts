@@ -34,13 +34,25 @@ test("a typed sentence gets the earlier words next to it", async ({ page }) => {
   await page.getByRole("button", { name: "Previous mention" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByText("1 of 2")).toBeVisible();
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Next mention" })).toBeFocused();
+  // At the end the button keeps the focus and does nothing.
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("1 of 2")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Previous mention" })).toBeFocused();
   await looksRight(page);
 
   await page.getByRole("link", { name: "New check" }).click();
   await page.getByRole("link", { name: /Alex Rowe.*Found/ }).click();
   await expect(page.getByRole("heading", { name: "Then 11 Feb 2022" })).toBeVisible();
+});
+
+test("words from an old interview keep their own date", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Who said it").fill("Alex Rowe");
+  await page.getByLabel("What they said").fill("Trams should be free.");
+  await page.getByLabel("When").fill("2024-05-20");
+  await page.getByRole("button", { name: "Check the tape" }).click();
+  await expect(page.getByRole("heading", { name: "Later 20 May 2024" })).toBeVisible();
+  await expect(page.locator(".then:not([hidden])").getByText("2 years 3 months earlier")).toBeVisible();
 });
 
 test("the visitor picks one of several people with the same name", async ({ page }) => {
@@ -54,7 +66,7 @@ test("the visitor picks one of several people with the same name", async ({ page
 
 test("an unknown name can be corrected in place", async ({ page }) => {
   await ask(page, "Alex Row");
-  await expect(page.getByRole("heading", { name: "This person is not on the tape" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No podcasts with Alex Row" })).toBeVisible();
   await looksRight(page);
   await expect(page.getByLabel("What they said")).toHaveValue("Trams should be free.");
   await page.getByLabel("Who said it").fill("Alex Rowe");
@@ -68,6 +80,8 @@ test("a check belongs to the browser that made it", async ({ page, browser }) =>
   await stranger.goto(page.url());
   await expect(stranger.getByRole("heading", { name: "Nothing to show" })).toBeVisible();
   await expect(stranger.getByText("Trams should be free.")).toBeHidden();
+  await stranger.getByRole("link", { name: "Start a new check" }).click();
+  await expect(stranger.getByRole("heading", { name: "Check one sentence" })).toBeVisible();
   await stranger.close();
 });
 
@@ -82,6 +96,12 @@ for (const [device, viewport] of [["a computer", { width: 1280, height: 800 }], 
     await expect(panel.getByRole("heading", { name: /^Then/ })).toBeVisible();
     await expect(panel.locator(".then:not([hidden])").getByText("Invented show, nothing to play.")).toBeVisible();
     await looksRight(page);
+
+    // Escape goes back to the sentence, and the answer is still there.
+    await page.keyboard.press("Escape");
+    const found = page.getByRole("button", { name: /^Found: .*it makes the app better/ });
+    await expect(found).toBeFocused();
+    await found.press("Enter");
     await panel.getByRole("link", { name: "Open on a full page" }).click();
     await expect(page.getByText("Sample: invented people and shows")).toBeVisible();
     await expect(page.getByRole("heading", { name: /^Now/ })).toBeVisible();

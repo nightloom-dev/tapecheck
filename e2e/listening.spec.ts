@@ -11,6 +11,8 @@ test("words appear while people speak, and survive a broken connection", async (
   service.say("B", "Trams should always be free for everyone.", 1);
   await expect(page.getByText("Trams should always be free for everyone.").first()).toBeVisible();
 
+  service.say("A", "Half of a", 2, false);
+  await expect(page.getByText("Half of a")).toBeVisible();
   await service.sockets[0]!.close({ code: 1011 });
   await expect.poll(() => service.sockets.length).toBe(2);
   service.say("A", "And after the break?", 0);
@@ -19,6 +21,7 @@ test("words appear while people speak, and survive a broken connection", async (
   await page.getByRole("button", { name: "Stop" }).click();
   await page.reload();
   await expect(page.getByText("Should trams be free?")).toBeVisible();
+  await expect(page.getByText("Half of a")).toBeVisible();
   await expect(page.getByText("And after the break?")).toBeVisible();
 });
 
@@ -32,10 +35,12 @@ test("a sentence said out loud is checked next to the interview", async ({ page 
   await page.getByRole("button", { name: "Check: Trams should always be free." }).click();
   const panel = page.getByRole("complementary", { name: "Check" });
   await expect(panel.getByRole("heading", { name: "Who is Voice B?" })).toBeVisible();
-  await panel.getByRole("textbox").fill("Alex Rowe");
+  await panel.getByLabel(/^Recorded on/).fill("2024-05-20");
+  await panel.getByRole("textbox", { name: /^Voice B/ }).fill("Alex Rowe");
   await panel.getByRole("button", { name: "Save and check" }).click();
 
   await expect(panel.getByRole("heading", { name: "Then 11 Feb 2022" })).toBeVisible();
+  await expect(panel.getByText(/^Later, Alex Rowe at/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Found: Trams should always be free." })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".lines").getByText("Alex Rowe")).toBeVisible();
 
