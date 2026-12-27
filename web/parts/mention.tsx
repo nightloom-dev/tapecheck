@@ -1,0 +1,109 @@
+import { type ReactNode, useId, useState } from "react";
+import { publishedDay, timeBetween, timecode } from "../../core/dates";
+import { linkAtMoment } from "../../core/links";
+import type { Excerpt } from "../../core/quotes";
+
+/** An earlier moment as the server returns it: a few lines, some of which are the quote. */
+export type Mention = Omit<Excerpt, "episodeId"> & { original?: string; quote: { first: number; last: number; main: boolean } };
+
+export const wordsOf = ({ lines, quote }: Mention) =>
+  lines
+    .slice(quote.first, quote.last + 1)
+    .map((line) => line.text)
+    .join(" ");
+
+/** Both sides are set in one size, so neither looks more important. Long words make it the smaller one. */
+export const areShort = (sentence: string, mentions: Mention[]) => [sentence, ...mentions.map(wordsOf)].every((words) => words.length <= 140);
+
+/** Which mention is next to today's words. Starts with the one that answers best. */
+export function usePicked(mentions: Mention[]): [number, (index: number) => void] {
+  const [picked, pick] = useState<number | null>(null);
+  const main = Math.max(0, mentions.findIndex((mention) => mention.quote.main));
+  return [picked !== null && picked < mentions.length ? picked : main, pick];
+}
+
+export function Steps({ picked, pick, count }: { picked: number; pick: (index: number) => void; count: number }) {
+  if (count < 2) return null;
+  return (
+    <div className="steps" role="group" aria-label="Earlier mentions">
+      <button className="btn" onClick={() => pick(picked - 1)} disabled={picked === 0} aria-label="Previous mention">
+        <Arrow left />
+      </button>
+      <span aria-live="polite">
+        {picked + 1} of {count}
+      </span>
+      <button className="btn" onClick={() => pick(picked + 1)} disabled={picked === count - 1} aria-label="Next mention">
+        <Arrow />
+      </button>
+    </div>
+  );
+}
+
+const Arrow = ({ left }: { left?: boolean }) => (
+  <svg viewBox="0 0 16 16" aria-hidden="true">
+    <path d={left ? "M10 3 5 8l5 5" : "m6 3 5 5-5 5"} />
+  </svg>
+);
+
+/** All mentions lie on top of each other and one is seen, so picking another never moves the page. The steps stay outside of
+ *  them: a button inside would vanish under the finger, and take the keyboard focus with it. */
+export function Then({ mentions, picked, saidAt, sample, big, steps }: { mentions: Mention[]; picked: number; saidAt: number; sample: boolean; big: boolean; steps: ReactNode }) {
+  return (
+    <div className="stack">
+      {steps}
+      {mentions.map((mention, index) => (
+        <article key={`${mention.link}${mention.quote.first}`} className="side then" hidden={index !== picked}>
+          <header>
+            <h2>
+              <span className="mute">Then</span> <time dateTime={new Date(mention.publishedAt).toISOString()}>{publishedDay(mention.publishedAt)}</time>
+            </h2>
+          </header>
+          <p className="gap">{timeBetween(mention.publishedAt, saidAt)} earlier</p>
+          <blockquote className={big ? "words big" : "words"}>{wordsOf(mention)}</blockquote>
+          <Source mention={mention} sample={sample} />
+          <Around mention={mention} />
+        </article>
+      ))}
+    </div>
+  );
+}
+
+function Source({ mention, sample }: { mention: Mention; sample: boolean }) {
+  const { seconds } = mention.lines[mention.quote.first]!;
+  return (
+    <div className="source">
+      <p>
+        <b>{mention.show}</b>
+        <span className="mute">“{mention.episode}”</span>
+        <span className="mute">{mention.hosts.length ? `Host ${mention.hosts.join(" and ")}` : "Host not named"}</span>
+      </p>
+      {sample ? (
+        <p className="mute">Invented show, nothing to play. It is said at {timecode(seconds)}.</p>
+      ) : (
+        <a className="btn" href={mention.original ? linkAtMoment(mention.original, seconds) : mention.link} target="_blank" rel="noreferrer">
+          Listen at {timecode(seconds)}
+        </a>
+      )}
+    </div>
+  );
+}
+
+function Around({ mention: { lines, quote } }: { mention: Mention }) {
+  const title = useId();
+  if (lines.length === quote.last - quote.first + 1) return null;
+  return (
+    <details>
+      <summary id={title}>Read the lines around it</summary>
+      <ol className="around" aria-labelledby={title}>
+        {lines.map((line, index) => (
+          <li key={index} data-quoted={index >= quote.first && index <= quote.last}>
+            <p className="small mute">
+              {line.speaker}, {timecode(line.seconds)}
+            </p>
+            <p className="words">{line.text}</p>
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}

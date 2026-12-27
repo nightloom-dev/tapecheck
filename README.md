@@ -1,17 +1,44 @@
 # TapeCheck
 
-Hear someone say something in an interview, and see what the same person said about it earlier.
+Someone says something in an interview. What did they say about it before?
+
+![An interview on the left, and on the right what the same person said about it in 2021](docs/images/interview.png)
 
 TapeCheck listens to a browser tab, a microphone or an audio file, writes down who says what, and marks sentences that can
-be compared with the past. Choose one, and it finds the same person on the same subject in earlier podcasts and puts both
-statements side by side, with dates and links to the original episodes. It does not say who is right. You decide.
+be compared with the past. Press Check next to one, and it finds the same person on the same subject in earlier podcasts.
+You get both statements side by side, each with its date, and a link to the episode at that moment.
 
-Work in progress for [Build Break](https://www.convex.dev/) by Convex.
+There is no verdict and no score. People learn, and facts change between two dates. You decide what the difference means.
+
+The people and the shows in the picture are invented. "Try the sample" on the first screen opens the same interview.
+
+## How a check works
+
+1. **Find the person.** The name becomes one person in the podcast archive. If several people share it, TapeCheck asks which one.
+2. **Search earlier podcasts.** First everything that person said on the subject, then the show where they speak most.
+3. **Read what they said.** Claude gets numbered lines and answers with line numbers. The words on the screen are copied by
+   code from those lines, and a line spoken by someone else is dropped. A model cannot invent a quote here.
+
+A check is a durable workflow: it survives a restart, and a repeated step does not pay for the same search twice.
+
+## Built with
+
+- **[Convex](https://www.convex.dev/)**: the database, live updates on every screen, the workflow behind a check, rate limits,
+  the daily credit budget, and the clean-up every 15 minutes. It also serves the site.
+- **[AssemblyAI](https://www.assemblyai.com/)**: streaming transcription with speaker labels. Sound goes from the browser straight
+  to AssemblyAI with a short-lived token, and TapeCheck never stores it.
+- **[Firecrawl](https://www.firecrawl.dev/)**: search across podcast transcripts, by person and by subject.
+- **[Claude](https://platform.claude.com/)**: marks the sentences worth checking and points at the earlier ones.
+
+## What it does not promise
+
+Transcripts are made by machines and may contain errors, so every quote links to the original. Not every podcast is in the
+archive: finding nothing does not mean that nothing was said. Everything is erased after 24 hours, and only the browser that
+made a check can open it. To have something removed sooner, open an issue.
 
 ## Run it
 
-You need Node 24 and keys for [AssemblyAI](https://www.assemblyai.com/), [Firecrawl](https://www.firecrawl.dev/) and
-[Anthropic](https://platform.claude.com/).
+You need Node 24 and keys for AssemblyAI, Firecrawl and Anthropic.
 
 ```sh
 npm install
@@ -22,8 +49,14 @@ npx convex env set ANTHROPIC_API_KEY <key>
 npm run dev           # http://localhost:5199
 ```
 
-`npm run verify` checks folder boundaries, types, tests and the build. How the code is laid out:
-[docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md).
+The sample needs only the Anthropic key. A real check costs 20 to 45 Firecrawl credits, and `DAILY_CREDIT_LIMIT` (120 by
+default) stops the day's spending.
+
+`npm run verify` checks folder boundaries, types, tests and the build. `npm run e2e` runs the browser tests against local
+stand-ins for the three services, so it costs nothing. How the code is laid out:
+[docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md). What the product promises: [docs/SPEC.md](docs/SPEC.md).
+
+Built for Build Break by Convex. The log of the work is in [hackathon.md](hackathon.md).
 
 ## Licence
 

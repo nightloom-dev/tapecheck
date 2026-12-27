@@ -1,10 +1,11 @@
-import { NOBODY, readTurn } from "../core/turns";
 import { describe, expect, test } from "vitest";
 import { canAffordCheck, dayOf, MOST_A_CHECK_COSTS } from "../core/credits";
 import { timeBetween, timecode } from "../core/dates";
 import { linkAtMoment, webLink } from "../core/links";
-import { findSentence, isSpokenBy, quoteFrom, type Line } from "../core/quotes";
+import { cutAtSentences, findSentence, isSpokenBy, quoteFrom, type Line } from "../core/quotes";
 import { mostFrequentShow } from "../core/shows";
+import { timeline } from "../core/timeline";
+import { NOBODY, readTurn } from "../core/turns";
 
 const at = (day: string) => Date.parse(`${day}T00:00:00Z`);
 const line = (speaker: string, text: string): Line => ({ speaker, host: speaker.startsWith("Marcus"), seconds: 0, text });
@@ -94,5 +95,37 @@ describe("turns", () => {
   test("without a recognised voice belong to nobody", () => {
     expect(readTurn({ ...message, speaker_label: "UNKNOWN" }, 1, 0)?.label).toBe(NOBODY);
     expect(readTurn({ ...message, speaker_label: null }, 2, 0)?.label).toBe(NOBODY);
+  });
+});
+
+describe("a line cut at its sentences", () => {
+  test("gives every sentence its own piece and loses no words", () => {
+    const text = "Well. Trams must be free. I said so. Nobody should pay. Right?";
+    const pieces = cutAtSentences(text, [{ sentence: "Nobody should pay." }, { sentence: "Trams must be free." }]);
+    expect(pieces.map((piece) => piece.mark?.sentence)).toEqual(["Trams must be free.", "Nobody should pay."]);
+    expect(pieces.map((piece) => piece.before + (piece.mark?.sentence ?? "") + piece.after).join("")).toBe(text);
+  });
+  test("stays whole without sentences, and keeps the first of two that overlap", () => {
+    expect(cutAtSentences("Nothing here.", [])).toEqual([{ before: "Nothing here.", mark: null, after: "" }]);
+    expect(cutAtSentences("Trams must be free.", [{ sentence: "Trams must be free." }, { sentence: "must be free." }])).toHaveLength(1);
+  });
+});
+
+describe("the time line", () => {
+  const labels = (from: string, to: string) => timeline(at(from), at(to)).ticks.map((tick) => tick.label);
+  test("marks years, and fewer of them when there are many", () => {
+    expect(labels("2017-10-09", "2026-12-22")).toEqual(["2017", "2018", "2019", "2020", "2021", "2022", "2023", "2024", "2025", "2026"]);
+    expect(labels("2006-02-01", "2026-12-22").length).toBeLessThanOrEqual(10);
+    expect(labels("2006-02-01", "2026-12-22")[0]).toBe("2005");
+  });
+  test("marks quarters when everything is recent", () => {
+    expect(labels("2025-08-20", "2026-12-22")).toEqual(["Jul 2025", "Oct", "Jan 2026", "Apr", "Jul", "Oct"]);
+    expect(labels("2026-10-20", "2026-12-22")).toEqual(["Oct 2026"]);
+  });
+  test("puts dates in order between the first label and today", () => {
+    const { at: place } = timeline(at("2017-10-09"), at("2026-12-22"));
+    expect(place(at("2017-01-01"))).toBe(0);
+    expect(place(at("2021-03-14"))).toBeGreaterThan(place(at("2017-10-09")));
+    expect(place(at("2026-12-22"))).toBe(1);
   });
 });

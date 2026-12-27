@@ -25,3 +25,14 @@ export function explain(error: unknown): string {
   if (data.kind === "missing") return "This page is no longer here. Everything is erased after 24 hours, and only the browser that made it can open it.";
   return "Something went wrong on our side. Try again.";
 }
+
+/** What the state of a check is called in lists. */
+export const CHECK_NAMES = {
+  finding: "Checking",
+  asking: "Needs your answer",
+  searching: "Checking",
+  reading: "Checking",
+  done: "Found",
+  nothing: "Nothing found",
+  failed: "Stopped",
+} as const;

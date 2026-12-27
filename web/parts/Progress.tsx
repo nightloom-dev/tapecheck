@@ -1,0 +1,81 @@
+import { useMutation } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
+import type { ReactNode } from "react";
+import { api } from "../../convex/_generated/api";
+import { visitorKey } from "../visitor";
+import { SentenceForm } from "./SentenceForm";
+import { useTask } from "./useTask";
+
+export type OpenCheck = FunctionReturnType<typeof api.checks.checks.open>;
+
+const FAILED = {
+  person: ["This person is not on the tape", "Check the spelling, or use the name they appear under in podcasts."],
+  archive: ["The search did not answer", "Podcast search is not available right now. Try again in a minute."],
+  reading: ["The search stopped before the end", "Earlier podcasts were found, but reading them failed. Try again in a minute."],
+  unanswered: ["Nobody was picked", "Several people have this name and none was chosen, so the check stopped."],
+} as const;
+
+/** Everything a check can be before it has an answer: working, asking, empty or stopped. */
+export function Progress({ check, retry }: { check: OpenCheck; retry?: ReactNode }) {
+  if (check.stage === "asking") return <Which check={check} />;
+  if (check.stage === "nothing" || check.stage === "failed") {
+    const [title, advice] =
+      check.stage === "failed"
+        ? FAILED[check.failure ?? "archive"]
+        : ["Nothing earlier found", `We found no earlier words by ${check.person?.name ?? check.name} about this. There may be podcasts we do not have.`];
+    return (
+      <div className="state">
+        <h2>{title}</h2>
+        <p className="mute">{advice}</p>
+        {retry}
+        {!check.sample && <SentenceForm key={check._id} name={check.name} sentence={check.sentence} action="Check again" />}
+      </div>
+    );
+  }
+  const now = ["finding", "searching", "reading"].indexOf(check.stage);
+  const steps = [
+    ["Find the person", check.person ? `${check.person.name}, ${check.person.about}` : check.name],
+    ["Search earlier podcasts", check.excerptsRead ? `${check.excerptsRead} excerpts` : ""],
+    ["Read what they said", ""],
+  ];
+  return (
+    <div className="state" role="status">
+      <h2>Checking the tape</h2>
+      <ol className="stages">
+        {steps.map(([step, note], index) => (
+          <li key={step} data-step={index < now ? "done" : index === now ? "now" : "next"}>
+            <b>{step}</b>
+            {index <= now && note && <span className="mute">{note}</span>}
+          </li>
+        ))}
+      </ol>
+      <p className="mute">This usually takes under half a minute.</p>
+    </div>
+  );
+}
+
+function Which({ check }: { check: OpenCheck }) {
+  const choose = useMutation(api.checks.checks.choosePerson);
+  const { busy, problem, run } = useTask();
+  return (
+    <div className="state">
+      <h2>Which {check.name}?</h2>
+      <p className="mute">Several people have this name. Pick the one you mean.</p>
+      <ul className="people">
+        {check.candidates?.map((person) => (
+          <li key={person.slug}>
+            <button disabled={busy} onClick={() => run(() => choose({ visitorKey, check: check._id, slug: person.slug }))}>
+              <b>{person.name}</b>
+              <span className="mute">{person.about}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p role="alert">{problem}</p>
+      <details>
+        <summary>None of them</summary>
+        <SentenceForm name={check.name} sentence={check.sentence} action="Check again" />
+      </details>
+    </div>
+  );
+}

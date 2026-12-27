@@ -4,10 +4,11 @@ Read this first. A file that is not on the map does not belong in the repository
 
 ```
 core/            Rules without network or storage. Imports nothing from the other folders.
-  quotes.ts        Copies a quote out of archive lines and checks who spoke it.
+  quotes.ts        Copies a quote out of archive lines, checks who spoke it, cuts a line at its marked sentences.
   shows.ts         Picks the show to search when the person search returns too little.
   credits.ts       What a check can cost and whether the day can afford it.
-  dates.ts         "5 years 9 months earlier", timecodes, how long things are kept.
+  dates.ts         "14 Mar 2021", "5 years 9 months earlier", timecodes, how long things are kept.
+  timeline.ts      Where a date stands between the first mention and today, and the years above it.
   turns.ts         Reads AssemblyAI's messages and keeps one clock over several connections.
   links.ts         Which links may be shown, and how to open an episode at a moment.
   sample.ts        The invented interview and the invented archive.
@@ -26,8 +27,9 @@ web/             The React app.
   visitor.ts       The key kept in this browser.
   audio/           Tab, microphone or file into pieces of sound, and the AssemblyAI socket.
   screens/         Home, listening, result.
-  parts/           Pieces shared by the screens.
-  styles/          tokens.css holds every colour, size and duration.
+  parts/           Pieces of the screens. Comparison puts then and now side by side, TimeLine holds every mention,
+                   Transcript and Panel are the two halves of the interview, Progress is a check without an answer yet.
+  styles/          tokens.css holds every colour, size and duration. base.css is type and controls, screens.css is layout.
 
 tests/           Vitest: core rules and server functions.
 e2e/             Playwright against a local Convex server and local stand-ins for the three services.
@@ -47,7 +49,7 @@ web ──> convex/listening ──> reading ──> Claude
 
 ## A check
 
-`checks/start` reserves credits and starts the workflow in one transaction.
+`checks/checks` reserves credits and starts the workflow in one transaction.
 
 1. `finding`: the name becomes one person in the archive. Several matches: the workflow waits for the visitor's choice.
 2. `searching`: earlier podcasts, first by person, then in the show where they speak most.
