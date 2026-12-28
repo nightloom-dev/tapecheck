@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** claude-opus-5-6, assemblyai-stt-3-7-realtime
 - **Started:** 2026-12-27T21:19:24Z
-- **Last updated:** 2026-12-28T00:27:14Z
+- **Last updated:** 2026-12-28T07:45:41Z
 
 ## Partner evidence
 
@@ -44,3 +44,8 @@ Measured Claude on invented cases with traps (`npm run measure`, numbers in the 
 A real check of a real person took 8.6 seconds and showed that many podcast originals download instead of playing. They now play on the page from the moment of the quote.
 A browser test that failed on GitHub led to a real fault: a click on a line at the moment Claude marks a sentence in it started a check whose answer was never shown. Repeated 16 times, the test failed 4 times before the fix and never after.
 Files: `convex/listening/lines.ts`, `convex/reading/statements.ts`, `convex/checks/checks.ts`, `convex/visitors/limits.ts`, `web/audio/transcribe.ts`, `web/parts/mention.tsx`, `evals/`.
+
+### 2026-12-28 - 6ffb88c
+The first screen held the forms, the sample answer and the notes all at once. It now reads from top to bottom: the idea next to a finished answer, how it works in three steps on one sample sentence, good to know, and start a check, which the bar at the top always reaches.
+The sample can be opened with one click, without typing anything.
+Files: `web/screens/Home.tsx`, `web/parts/HowItWorks.tsx`, `web/parts/Progress.tsx`, `core/sample.ts`, `web/styles/`, `e2e/checking.spec.ts`.
