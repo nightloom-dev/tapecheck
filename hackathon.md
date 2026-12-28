@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** claude-opus-5-6, assemblyai-stt-3-7-realtime
 - **Started:** 2026-12-27T21:19:24Z
-- **Last updated:** 2026-12-28T00:18:45Z
+- **Last updated:** 2026-12-28T00:27:14Z
 
 ## Partner evidence
 
@@ -38,8 +38,9 @@ Put limits on what one visitor, one network, one recording and one day can spend
 A sentence and a recording now have their own date, the sample interview is replayed line by line by scheduled functions, and every dead end says what happened and what to do next.
 Files: `convex/visitors/limits.ts`, `convex/archive/shapes.ts`, `convex/listening/lines.ts`, `core/network.ts`, `web/parts/`.
 
-### 2026-12-28 - e4bda5f
+### 2026-12-28 - b93a65e
 Live transcription sometimes gives words to the wrong voice, so Claude now says when a sentence does not fit its speaker and the visitor is asked before anything is searched. A namesake can be refused, and the check runs again without them.
 Measured Claude on invented cases with traps (`npm run measure`, numbers in the README), and had the whole code reviewed: one network can no longer use up the day's readings, and stopping during a lost connection keeps the last words.
 A real check of a real person took 8.6 seconds and showed that many podcast originals download instead of playing. They now play on the page from the moment of the quote.
+A browser test that failed on GitHub led to a real fault: a click on a line at the moment Claude marks a sentence in it started a check whose answer was never shown. Repeated 16 times, the test failed 4 times before the fix and never after.
 Files: `convex/listening/lines.ts`, `convex/reading/statements.ts`, `convex/checks/checks.ts`, `convex/visitors/limits.ts`, `web/audio/transcribe.ts`, `web/parts/mention.tsx`, `evals/`.
