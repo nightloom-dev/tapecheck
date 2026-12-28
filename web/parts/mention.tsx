@@ -1,6 +1,6 @@
 import { type ReactNode, useId, useState } from "react";
 import { publishedDay, timeBetween, timecode } from "../../core/dates";
-import { linkAtMoment } from "../../core/links";
+import { isAudioFile, linkAtMoment } from "../../core/links";
 import type { Excerpt } from "../../core/quotes";
 
 /** An earlier moment as the server returns it: a few lines, some of which are the quote. */
@@ -61,7 +61,8 @@ export function Then({ mentions, picked, saidAt, sample, big, steps }: { mention
           </header>
           <p className="gap">{timeBetween(mention.publishedAt, saidAt)} earlier</p>
           <blockquote className={big ? "words big" : "words"}>{wordsOf(mention)}</blockquote>
-          <Source mention={mention} sample={sample} />
+          {/* The key stops the sound when another mention is picked. */}
+          <Source key={index === picked ? "seen" : "hidden"} mention={mention} sample={sample} />
           <Around mention={mention} />
         </article>
       ))}
@@ -80,6 +81,8 @@ function Source({ mention, sample }: { mention: Mention; sample: boolean }) {
       </p>
       {sample ? (
         <p className="mute">Invented show, nothing to play. It is said at {timecode(seconds)}.</p>
+      ) : mention.original && isAudioFile(mention.original) ? (
+        <Player url={linkAtMoment(mention.original, seconds)} at={timecode(seconds)} />
       ) : (
         <a className="btn" href={mention.original ? linkAtMoment(mention.original, seconds) : mention.link} target="_blank" rel="noreferrer">
           {mention.original ? `Listen at ${timecode(seconds)}` : `Open at ${timecode(seconds)} in the podcast archive`}
@@ -87,6 +90,28 @@ function Source({ mention, sample }: { mention: Mention; sample: boolean }) {
       )}
     </div>
   );
+}
+
+/** Plays the publisher's own file from the publisher's address. */
+function Player({ url, at }: { url: string; at: string }) {
+  const [state, setState] = useState<"closed" | "open" | "failed">("closed");
+  if (state === "closed")
+    return (
+      <button className="btn" onClick={() => setState("open")}>
+        Listen at {at}
+      </button>
+    );
+  if (state === "failed")
+    return (
+      <p role="status">
+        It does not play here.{" "}
+        <a href={url} target="_blank" rel="noreferrer">
+          Open the audio file
+        </a>{" "}
+        and go to {at}.
+      </p>
+    );
+  return <audio ref={(player) => player?.focus()} src={url} controls autoPlay aria-label={`The original episode, from ${at}`} onError={() => setState("failed")} />;
 }
 
 function Around({ mention: { lines, quote } }: { mention: Mention }) {

@@ -24,7 +24,8 @@ People who listen to long interviews, journalists, and hosts preparing for a gue
    When several people share the name, it stops and asks which one. If the answer is about a namesake, "Not this person"
    asks again without them.
 5. **Read then and now.** Both statements, the lines around the earlier one and the other earlier mentions by date. The one
-   that opens first links to the original episode, the others to their page in the podcast archive.
+   that opens first links to the original episode, the others to their page in the podcast archive. An original that is an
+   audio file plays on the page, from the publisher's address and from the moment of the quote.
 6. **Type instead of listening.** A name, a sentence and the day it was said.
 7. **Try the sample.** An invented interview with invented people is replayed line by line, runs through the same steps and
    says so.

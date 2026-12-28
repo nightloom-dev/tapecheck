@@ -55,8 +55,16 @@ export const checkLine = mutation({
     const visitor = requireVisitor(args.visitorKey);
     const line = await ctx.db.get("lines", args.line);
     const recording = own(line && (await ctx.db.get("recordings", line.recording)), visitor);
-    const statement = args.statement ? await ctx.db.get("statements", args.statement) : null;
-    const marked = statement?.line === args.line ? statement : null;
+    const picked = args.statement ? await ctx.db.get("statements", args.statement) : null;
+    // A line can get marked at the moment it is clicked. The page shows its first mark by then, so that is what gets checked.
+    const marked =
+      picked?.line === args.line
+        ? picked
+        : await ctx.db
+            .query("statements")
+            .withIndex("by_recording", (q) => q.eq("recording", recording._id))
+            .filter((q) => q.eq(q.field("line"), args.line))
+            .first();
     const label = marked?.voice ?? line!.label;
     const name = recording.speakers.find((speaker) => speaker.label === label)?.name;
     if (!name) throw new ConvexError({ kind: "unnamed", label });
