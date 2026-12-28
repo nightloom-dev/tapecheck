@@ -3,17 +3,17 @@
 - **Project:** TapeCheck
 - **Event:** Build Break
 - **What it does:** While you listen to an interview, TapeCheck finds what the same person said about the same subject in earlier podcasts and shows both next to each other, with the date and a link to the original.
-- **Live app:** not deployed
+- **Live app:** https://shiny-lemur-83.convex.site
 - **Repo:** https://github.com/nightloom-dev/tapecheck
 - **Frontend:** Convex static hosting
-- **Convex deployment:** not deployed
+- **Convex deployment:** https://shiny-lemur-83.convex.cloud
 - **Components:** @convex-dev/workflow, @convex-dev/rate-limiter, @convex-dev/static-hosting
 - **Partner stack:** convex, firecrawl, assemblyai
 - **Convex features:** schema, indexes, queries, mutations, actions, internal functions, scheduled functions, crons, realtime queries, components
 - **Auth:** none
 - **AI models:** claude-opus-5-6, assemblyai-stt-3-7-realtime
 - **Started:** 2026-12-27T21:19:24Z
-- **Last updated:** 2026-12-28T07:45:41Z
+- **Last updated:** 2026-12-28T07:51:18Z
 
 ## Partner evidence
 

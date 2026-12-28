@@ -2,6 +2,8 @@
 
 Someone says something in an interview. What did they say about it before?
 
+**Try it: https://shiny-lemur-83.convex.site**
+
 ![An interview on the left, and on the right what the same person said about it in 2021](docs/images/interview.png)
 
 TapeCheck listens to a browser tab, a microphone or an audio file, writes down who says what, and marks sentences that can
