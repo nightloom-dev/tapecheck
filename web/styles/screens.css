@@ -30,7 +30,8 @@
 .side blockquote { margin-block: var(--s8); }
 .pair .now blockquote { margin-top: calc(var(--l20) + var(--s16)); } /* level with the earlier words, which have the time between above them */
 .source { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--s16); }
-.source p > * { display: block; }
+.source p:first-child > * { display: block; }
+.source audio { width: 320px; max-width: 100%; height: var(--control); }
 .steps { z-index: 1; display: flex; align-items: center; justify-self: end; align-self: start; gap: var(--s8); margin: var(--s24) var(--gutter); white-space: nowrap; }
 .steps ~ .then > header { padding-right: 160px; }
 .steps .btn { width: var(--control); padding: 0; }

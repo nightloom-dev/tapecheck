@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { readExcerpts } from "../convex/archive/shapes";
 import { canAffordCheck, dayOf, MOST_A_CHECK_COSTS } from "../core/credits";
 import { timeBetween, timecode, dayToType, dayTyped, nowOrLater } from "../core/dates";
-import { linkAtMoment, webLink } from "../core/links";
+import { isAudioFile, linkAtMoment, webLink } from "../core/links";
 import { bySentence, cutAtSentences, findSentence, isSpokenBy, quoteFrom, type Line } from "../core/quotes";
 import { networkOf } from "../core/network";
 import { mostFrequentShow } from "../core/shows";
@@ -119,6 +119,7 @@ test("links", () => {
   expect(linkAtMoment("https://www.youtube.com/watch?v=abc", 61.9)).toBe("https://www.youtube.com/watch?v=abc&t=61s");
   expect(linkAtMoment("https://example.com/a.mp3", 61)).toBe("https://example.com/a.mp3#t=61");
   expect(linkAtMoment("https://example.com/episode", 61)).toBe("https://example.com/episode");
+  expect(["https://example.com/a.MP3?from=feed", "https://example.com/a.mp3/page", "https://example.com/?file=a.mp3"].map(isAudioFile)).toEqual([true, false, false]);
 });
 
 describe("turns", () => {

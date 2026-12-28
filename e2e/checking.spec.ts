@@ -22,8 +22,8 @@ test("a typed sentence gets the earlier words next to it", async ({ page }) => {
   const then = page.locator(".then:not([hidden])");
   await expect(then.getByText("A small fare is fair.").first()).toBeVisible();
   await expect(then.getByText("Host Host Person")).toBeVisible();
-  // The link to the original arrives after the answer.
-  await expect(then.getByRole("link", { name: "Listen at 1:00" })).toHaveAttribute("href", /^https:\/\/shows\.test\/night-line\/fares\.mp3/);
+  // The original arrives after the answer.
+  await expect(then.getByRole("button", { name: "Listen at 1:00" })).toBeVisible();
 
   // The steps and the rows move the same choice, also from the keyboard.
   await page.getByRole("button", { name: "Previous mention" }).press("Enter");
@@ -43,6 +43,44 @@ test("a typed sentence gets the earlier words next to it", async ({ page }) => {
   await page.getByRole("link", { name: "New check" }).click();
   await page.getByRole("link", { name: /Alex Rowe.*Found/ }).click();
   await expect(page.getByRole("heading", { name: "Then 11 Feb 2022" })).toBeVisible();
+});
+
+/** Seventy silent seconds, sent the way many podcast hosts do it: as a file to download, in pieces. */
+async function serveEpisode(page: Page) {
+  const rate = 8000;
+  const size = 70 * rate;
+  const file = Buffer.alloc(44 + size, 0x80);
+  file.write("RIFF\0\0\0\0WAVEfmt ", 0, "latin1");
+  file.writeUInt32LE(36 + size, 4);
+  [16, 0x10001, rate, rate, 0x80001].forEach((value, index) => file.writeUInt32LE(value, 16 + index * 4));
+  file.write("data", 36, "latin1");
+  file.writeUInt32LE(size, 40);
+  await page.route("https://shows.test/**", (route) => {
+    const from = Number(/bytes=(\d+)/.exec(route.request().headers().range ?? "")?.[1] ?? 0);
+    const headers = { "content-type": "binary/octet-stream", "accept-ranges": "bytes", "content-range": `bytes ${from}-${file.length - 1}/${file.length}` };
+    return route.fulfill({ status: 206, headers, body: file.subarray(from) });
+  });
+}
+
+test("the original plays on the page, from the moment of the quote", async ({ page }) => {
+  await serveEpisode(page);
+  await ask(page, "Alex Rowe");
+  await page.getByRole("button", { name: "Listen at 1:00" }).click();
+  const player = page.locator("audio");
+  await expect(player).toBeFocused();
+  await expect.poll(() => player.evaluate((audio: HTMLAudioElement) => audio.currentTime)).toBeGreaterThanOrEqual(60);
+  await looksRight(page);
+  // Another mention stops the sound.
+  await page.getByRole("button", { name: "Previous mention" }).click();
+  await expect(player).toHaveCount(0);
+});
+
+test("an original that does not play can be opened", async ({ page }) => {
+  await page.route("https://shows.test/**", (route) => route.abort());
+  await ask(page, "Alex Rowe");
+  await page.getByRole("button", { name: "Listen at 1:00" }).click();
+  await expect(page.getByRole("link", { name: "Open the audio file" })).toHaveAttribute("href", "https://shows.test/night-line/fares.mp3#t=60");
+  await looksRight(page);
 });
 
 test("words from an old interview keep their own date", async ({ page }) => {
