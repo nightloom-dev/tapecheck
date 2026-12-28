@@ -32,7 +32,7 @@
   --t64: 64px; --l64: 68px;
 
   /* spacing */
-  --s4: 4px; --s8: 8px; --s16: 16px; --s24: 24px; --s40: 40px; --s96: 96px;
+  --s4: 4px; --s8: 8px; --s16: 16px; --s24: 24px; --s40: 40px; --s64: 64px; --s96: 96px;
 
   /* one page: a gutter at the sides and a line down the middle that every screen keeps */
   --gutter: 24px;
@@ -45,5 +45,5 @@
 }
 
 @media (max-width: 899px) {
-  :root { --t64: 40px; --l64: 44px; --t40: 28px; --l40: 36px; --s96: 64px; --gutter: 16px; --control: 44px; }
+  :root { --t64: 40px; --l64: 44px; --t40: 28px; --l40: 36px; --s64: 40px; --s96: 64px; --gutter: 16px; --control: 44px; }
 }

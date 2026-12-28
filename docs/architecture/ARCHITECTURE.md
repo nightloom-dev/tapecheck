@@ -28,8 +28,9 @@ web/             The React app.
   visitor.ts       The key kept in this browser.
   audio/           Tab, microphone or file into pieces of sound, and the AssemblyAI socket.
   screens/         Home, listening, result.
-  parts/           Pieces of the screens. Comparison puts then and now side by side, TimeLine holds every mention,
-                   Transcript and Panel are the two halves of the interview, Progress is a check without an answer yet.
+  parts/           Pieces of the screens. HowItWorks follows one sample sentence down the first screen, Comparison puts
+                   then and now side by side, TimeLine holds every mention, Transcript and Panel are the two halves of
+                   the interview, Progress is a check without an answer yet.
   styles/          tokens.css holds every colour, size and duration. base.css is type and controls, screens.css is layout.
 
 tests/           Vitest: core rules and server functions.
