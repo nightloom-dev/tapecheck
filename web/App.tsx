@@ -34,7 +34,7 @@ class Catch extends Component<{ children: ReactNode }, { error: unknown }> {
             <p role="alert">{explain(error instanceof ConvexError ? error : new ConvexError({ kind: "missing" }))}</p>
           </div>
           <div className="state">
-            <a className="btn first" {...to("/")}>
+            <a className="btn first" {...to("/#start")}>
               Start a new check
             </a>
           </div>

@@ -10,7 +10,7 @@ export const usePath = () => useSyncExternalStore(subscribe, () => location.path
 export function go(path: string): void {
   history.pushState(null, "", path);
   dispatchEvent(new PopStateEvent("popstate"));
-  scrollTo(0, 0);
+  scrollTo({ top: 0, behavior: "instant" });
 }
 
 /** Props of a link inside the app. It stays a real link: a new tab and copying the address work. */

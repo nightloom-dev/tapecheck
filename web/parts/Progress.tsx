@@ -40,26 +40,26 @@ export function Progress({ check, retry }: { check: OpenCheck; retry?: ReactNode
     );
   }
   const now = ["finding", "searching", "reading"].indexOf(check.stage);
-  const steps = [
-    ["Find the person", check.person ? `${check.person.name}, ${check.person.about}` : check.name],
-    ["Search earlier podcasts", check.excerptsRead ? `${check.excerptsRead} excerpts` : ""],
-    ["Read what they said", ""],
-  ];
   return (
     <div className="state" role="status">
       <h2>Checking the tape</h2>
-      <ol className="stages">
-        {steps.map(([step, note], index) => (
-          <li key={step} data-step={index < now ? "done" : index === now ? "now" : "next"}>
-            <b>{step}</b>
-            {index <= now && note && <span className="mute">{note}</span>}
-          </li>
-        ))}
-      </ol>
+      <Stages now={now} notes={[check.person ? `${check.person.name}, ${check.person.about}` : check.name, check.excerptsRead ? `${check.excerptsRead} excerpts` : ""]} />
       <p className="mute">This usually takes under half a minute.</p>
     </div>
   );
 }
+
+/** The three steps of a check, and what each one has found so far. */
+export const Stages = ({ now, notes }: { now: number; notes: string[] }) => (
+  <ol className="stages">
+    {["Find the person", "Search earlier podcasts", "Read what they said"].map((step, index) => (
+      <li key={step} data-step={index < now ? "done" : index === now ? "now" : "next"}>
+        <b>{step}</b>
+        {index <= now && notes[index] && <span className="mute">{notes[index]}</span>}
+      </li>
+    ))}
+  </ol>
+);
 
 function Which({ check }: { check: OpenCheck }) {
   const choose = useMutation(api.checks.checks.choosePerson);
