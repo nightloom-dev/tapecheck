@@ -278,6 +278,8 @@ describe("listening", () => {
     const id = await check();
     await settle();
     expect(await open(id)).toMatchObject({ stage: "done", name: "Alex Rowe", sentence: SENTENCE, heardIn: "Morning show" });
+    // The whole line was clicked just before its mark arrived: the same check, not a second one that the page never shows.
+    expect(await t.mutation(api.checks.checks.checkLine, { visitorKey: ANNA, line: lines[0]!._id })).toBe(id);
   });
 
   test("the visitor decides whose words they are when the voices were mixed up", async () => {
