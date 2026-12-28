@@ -56,7 +56,7 @@ function Interview({ row }: { row: Recording }) {
   return (
     <>
       <Top title={row.title} sample={row.source === "sample"}>
-        <a className="btn" {...to("/")}>
+        <a className="btn" {...to("/#start")}>
           New check
         </a>
       </Top>

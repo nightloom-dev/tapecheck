@@ -4,12 +4,12 @@ body {
   margin: 0; background: var(--bg); color: var(--ink);
   font: var(--regular) var(--t16) / var(--l16) var(--ui); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
 }
-h1, h2, p, ol, ul, dl, dd, blockquote { margin: 0; padding: 0; font: inherit; }
+h1, h2, h3, p, ol, ul, dl, dd, blockquote { margin: 0; padding: 0; font: inherit; }
 ol, ul { list-style: none; }
-b, h1, h2, dt, summary { font-weight: var(--strong); }
-h1, h2 { text-wrap: balance; overflow-wrap: anywhere; }
+b, h1, h2, h3, dt, summary { font-weight: var(--strong); }
+h1, h2, h3 { text-wrap: balance; overflow-wrap: anywhere; }
 h1 { font-size: var(--t28); line-height: var(--l28); letter-spacing: -0.01em; }
-h2 { font-size: var(--t20); line-height: var(--l20); }
+h2, h3 { font-size: var(--t20); line-height: var(--l20); }
 a { color: inherit; text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 4px; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 ::selection { background: var(--ink); color: var(--bg); }
@@ -51,4 +51,5 @@ textarea { display: block; resize: none; field-sizing: content; max-height: 224p
   .btn:not(:disabled, [aria-disabled="true"]):hover { background: var(--raise); border-color: var(--ink); }
   .btn.first:not(:disabled):hover { background: var(--ink-2); border-color: var(--ink-2); }
 }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

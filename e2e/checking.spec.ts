@@ -41,6 +41,7 @@ test("a typed sentence gets the earlier words next to it", async ({ page }) => {
   await looksRight(page);
 
   await page.getByRole("link", { name: "New check" }).click();
+  await expect(page.getByLabel("Who said it")).toBeInViewport();
   await page.getByRole("link", { name: /Alex Rowe.*Found/ }).click();
   await expect(page.getByRole("heading", { name: "Then 11 Feb 2022" })).toBeVisible();
 });
@@ -131,6 +132,10 @@ for (const [device, viewport] of [["a computer", { width: 1280, height: 800 }], 
     await page.setViewportSize(viewport);
     await page.goto("/");
     await looksRight(page);
+    // The form is a few blocks down, and the bar on top always leads to it.
+    await expect(page.getByLabel("Who said it")).not.toBeInViewport();
+    await page.getByRole("banner").getByRole("link", { name: "Start a check" }).click();
+    await expect(page.getByRole("heading", { name: "Start a check" })).toBeInViewport();
     await page.getByRole("button", { name: "Try the sample" }).click();
     await page.getByRole("button", { name: /^Check: .*they make it better/ }).click();
     const panel = page.getByRole("complementary", { name: "Check" });

@@ -23,15 +23,16 @@
   --regular: 400;
   --strong: 600;
 
-  /* five sizes with their line heights */
+  /* six sizes with their line heights, the largest for the first line of the first screen */
   --t13: 13px; --l13: 16px;
   --t16: 16px; --l16: 24px;
   --t20: 20px; --l20: 28px;
   --t28: 28px; --l28: 36px;
   --t40: 40px; --l40: 48px;
+  --t64: 64px; --l64: 68px;
 
   /* spacing */
-  --s4: 4px; --s8: 8px; --s16: 16px; --s24: 24px; --s40: 40px; --s64: 64px;
+  --s4: 4px; --s8: 8px; --s16: 16px; --s24: 24px; --s40: 40px; --s64: 64px; --s96: 96px;
 
   /* one page: a gutter at the sides and a line down the middle that every screen keeps */
   --gutter: 24px;
@@ -44,5 +45,5 @@
 }
 
 @media (max-width: 899px) {
-  :root { --t40: 28px; --l40: 36px; --gutter: 16px; --control: 44px; }
+  :root { --t64: 40px; --l64: 44px; --t40: 28px; --l40: 36px; --s64: 40px; --s96: 64px; --gutter: 16px; --control: 44px; }
 }

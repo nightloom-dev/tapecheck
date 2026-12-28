@@ -105,10 +105,13 @@ export const SAMPLE_EXCERPTS: Excerpt[] = [
   },
 ];
 
-/** A finished check for the first screen: which line of which excerpt answers "they make it better". */
-export const SAMPLE_SENTENCE = "Now there are ads in the app, and I think they make it better.";
-export const SAMPLE_ANSWER = ([["sample-pilot", 2], ["sample-midnight", 2], ["sample-raise", 1], ["sample-cart", 1]] as const).map(([episodeId, line]) => {
+const mentionOf = (episodeId: string, line: number, main = false) => {
   const excerpt = SAMPLE_EXCERPTS.find((one) => one.episodeId === episodeId)!;
   const { lines, first, last } = quoteFrom(excerpt.lines, line, line)!;
-  return { ...excerpt, lines, quote: { first, last, main: episodeId === "sample-midnight" } };
-});
+  return { ...excerpt, lines, quote: { first, last, main } };
+};
+
+/** Two finished checks for the first screen. One is seen at a glance, the other with every mention. */
+export const SAMPLE_GLANCE = { sentence: "Per-order pay is what drivers ask us for.", mentions: [mentionOf("sample-drivers", 2, true)] };
+export const SAMPLE_SENTENCE = "Now there are ads in the app, and I think they make it better.";
+export const SAMPLE_ANSWER = [mentionOf("sample-pilot", 2), mentionOf("sample-midnight", 2, true), mentionOf("sample-raise", 1), mentionOf("sample-cart", 1)];

@@ -25,7 +25,7 @@ export function Check({ check: id }: { check: Id<"checks"> }) {
   return (
     <>
       <Top title={name} sample={check.sample}>
-        <a className="btn" {...to(check.recording ? `/listen/${check.recording}#${check.statement ?? check.line}` : "/")}>
+        <a className="btn" {...to(check.recording ? `/listen/${check.recording}#${check.statement ?? check.line}` : "/#start")}>
           {check.recording ? "Back to the interview" : "New check"}
         </a>
       </Top>
