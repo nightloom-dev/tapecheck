@@ -7,7 +7,7 @@
 - **Repo:** https://github.com/nightloom-dev/tapecheck
 - **Frontend:** Convex static hosting
 - **Convex deployment:** https://shiny-lemur-83.convex.cloud
-- **Components:** @convex-dev/workflow, @convex-dev/rate-limiter, @convex-dev/static-hosting
+- **Components:** @convex-dev/workflow, @convex-dev/rate-limiter, @convex-dev/action-cache, @convex-dev/static-hosting
 - **Partner stack:** convex, firecrawl, assemblyai
 - **Convex features:** schema, indexes, queries, mutations, actions, internal functions, scheduled functions, crons, realtime queries, components
 - **Auth:** none
@@ -50,7 +50,12 @@ The first screen held the forms, the sample answer and the notes all at once. It
 The sample can be opened with one click, without typing anything.
 Files: `web/screens/Home.tsx`, `web/parts/HowItWorks.tsx`, `web/parts/Progress.tsx`, `core/sample.ts`, `web/styles/`, `e2e/checking.spec.ts`.
 
-### 2026-12-29
+### 2026-12-29 - 806dbdc
 The podcast archive is paid per call and the budget is small, so the page now says how many real checks are left today and, when there are none, when there will be more. A cron asks Firecrawl once an hour what is left on the account, and a refused payment is told apart from a broken search.
 A check costs less: the original episode is looked up only when somebody wants to hear it, and a voice in an interview is looked up once. One network gets two of the longest checks a day and gets back what they did not use.
 Files: `core/credits.ts`, `convex/visitors/`, `convex/archive/firecrawl.ts`, `convex/checks/`, `convex/crons.ts`, `web/parts/ChecksLeft.tsx`, `web/parts/mention.tsx`.
+
+### 2026-12-29
+The sample interview played once and then stood still for a day. It now plays from the start each time, and "Play again" does the same on the spot.
+Its words never change, so Claude's marks and answers for it live in the action cache: a sentence is underlined as soon as it is said, and the sample goes on working when Claude does not. Answers from the real archive are never cached.
+Files: `convex/listening/marking.ts`, `convex/listening/recordings.ts`, `convex/checks/steps.ts`, `convex/crons.ts`, `web/screens/Listen.tsx`.

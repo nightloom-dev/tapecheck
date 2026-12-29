@@ -63,7 +63,7 @@ function Interview({ row }: { row: Recording }) {
       <main>
         <div className="title">
           <h1>{row.title}</h1>
-          <Status row={row} live={here} />
+          {row.source === "sample" ? <Replay finished={row.finished} close={() => pick(null)} /> : <Status row={row} live={here} />}
         </div>
         <div className="listen" data-picked={!!picked}>
           <Transcript row={row} picked={picked} pick={pick} speaking={here?.speaking ?? null} />
@@ -80,6 +80,26 @@ function Interview({ row }: { row: Recording }) {
   );
 }
 
+function Replay({ finished, close }: { finished: boolean; close: () => void }) {
+  const startSample = useMutation(api.listening.recordings.startSample);
+  const { busy, problem, run } = useTask();
+  const again = async () => {
+    await startSample({ visitorKey });
+    close();
+  };
+  return (
+    <div className="acts">
+      <p className="mute">{finished ? "Pick a marked sentence to see what the same person said before." : "Replaying a sample interview."}</p>
+      {finished && (
+        <button className="btn" onClick={() => run(again)} disabled={busy}>
+          Play again
+        </button>
+      )}
+      <p role="alert">{problem}</p>
+    </div>
+  );
+}
+
 function Status({ row, live }: { row: Recording; live: ReturnType<typeof useLive> }) {
   const running = live?.state === "live" || live?.state === "connecting";
   const [now, setNow] = useState(Date.now);
@@ -88,7 +108,6 @@ function Status({ row, live }: { row: Recording; live: ReturnType<typeof useLive
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, [running]);
-  if (row.source === "sample") return <p className="mute">{row.finished ? "Pick a marked sentence to see what the same person said before." : "Replaying a sample interview."}</p>;
   if (running)
     return (
       <div className="acts">

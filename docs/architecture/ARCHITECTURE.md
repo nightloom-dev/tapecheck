@@ -70,5 +70,8 @@ page in the archive.
   id, so a retry costs nothing.
 - **A visitor is a random 256-bit key kept in the browser.** There are no accounts. Every public function takes the key and
   reads only that visitor's rows.
+- **Claude reads the sample once for everybody.** Its words never change, so its marks and answers are kept in the action
+  cache. Nothing real is ever kept there: an answer from the archive belongs to the visitor who asked. A new prompt does not
+  reach the sample until the cache is emptied: `npx convex run --component actionCache lib:removeAll '{}'`.
 - **Sound does not pass through us.** The server mints a token that opens one transcription session for a limited time.
 - **The model points, code quotes.** A quote that the named person did not speak is dropped, whatever the model says.

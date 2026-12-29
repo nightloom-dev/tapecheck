@@ -154,5 +154,14 @@ for (const [device, viewport] of [["a computer", { width: 1280, height: 800 }], 
     await expect(page.getByText("Sample: invented people and shows")).toBeVisible();
     await expect(page.getByRole("heading", { name: /^Now/ })).toBeVisible();
     await looksRight(page);
+
+    // The next time it plays from the start, and what was found before is gone.
+    await page.goBack();
+    await page.getByRole("button", { name: "Play again" }).click();
+    await expect(page.getByText("Replaying a sample interview.")).toBeVisible();
+    await expect(found).toBeHidden();
+    await expect(page.getByRole("button", { name: /^Check: .*they make it better/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Play again" })).toBeVisible({ timeout: 15_000 });
+    await looksRight(page);
   });
 }
