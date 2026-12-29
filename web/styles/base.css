@@ -1,55 +1,45 @@
+/* Type and controls. */
 *, *::before, *::after { box-sizing: border-box; }
-html { background: var(--bg); scrollbar-color: var(--line-2) var(--bg); }
-body {
-  margin: 0; background: var(--bg); color: var(--ink);
-  font: var(--regular) var(--t16) / var(--l16) var(--ui); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
-}
-h1, h2, h3, p, ol, ul, dl, dd, blockquote { margin: 0; padding: 0; font: inherit; }
-ol, ul { list-style: none; }
-b, h1, h2, h3, dt, summary { font-weight: var(--strong); }
-h1, h2, h3 { text-wrap: balance; overflow-wrap: anywhere; }
-h1 { font-size: var(--t28); line-height: var(--l28); letter-spacing: -0.01em; }
-h2, h3 { font-size: var(--t20); line-height: var(--l20); }
-a { color: inherit; text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 4px; }
-:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-::selection { background: var(--ink); color: var(--bg); }
+html { -webkit-text-size-adjust: 100%; scrollbar-color: var(--ink-2) var(--desk); }
+body { margin: 0; background: var(--desk); color: var(--ink); font: 400 var(--t-body) / 1.5 var(--sans); overflow-x: clip; }
+h1, h2, h3, p, blockquote, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1, h2, h3 { font-weight: 600; line-height: 1.1; letter-spacing: -0.028em; text-wrap: balance; overflow-wrap: anywhere; }
+h3 { font-size: 1.375rem; letter-spacing: -0.02em; }
+b { font-weight: 600; }
+a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+button { border: 0; background: none; padding: 0; cursor: pointer; }
+:is(button, input, select, textarea):disabled { cursor: default; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 2px; }
+::selection { background: var(--ink); color: var(--paper); }
+::placeholder { color: var(--ink-2); opacity: 1; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.icon { width: 1.1em; height: 1.1em; fill: currentColor; flex: none; }
+.small { font-size: var(--t-meta); line-height: 1.45; }
 .mute { color: var(--ink-2); }
-.small { font-size: var(--t13); line-height: var(--l13); }
-.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.meta { font-size: var(--t-meta); line-height: 1.4; color: var(--ink-2); }
 [role="alert"]:empty { display: none; }
-[role="alert"] { max-width: 65ch; }
-
-.words { font: var(--regular) var(--t20) / var(--l20) var(--words); letter-spacing: -0.005em; max-width: 60ch; overflow-wrap: anywhere; }
-.words.big { font-size: var(--t28); line-height: var(--l28); letter-spacing: -0.01em; text-wrap: balance; max-width: 44ch; }
+[role="alert"] { max-width: 60ch; font-weight: 600; }
+blockquote, .words { font-family: var(--voice); font-optical-sizing: auto; overflow-wrap: anywhere; text-wrap: pretty; }
 
 /* one button, one main button, one link that acts, one field */
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; min-height: var(--control); padding: 0 var(--s16);
-  border: 1px solid var(--edge); border-radius: 2px; background: none; color: var(--ink);
-  font: var(--strong) var(--t16) / var(--l16) var(--ui); font-variant-numeric: inherit; text-decoration: none; white-space: nowrap; cursor: pointer;
-  transition: transform var(--fast) var(--ease);
+.push {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 22px;
+  border-radius: var(--r); background: var(--well); color: var(--on-well); font-weight: 600; text-decoration: none; white-space: nowrap; cursor: pointer;
+  transition: background-color 0.15s, transform 0.12s var(--out);
 }
-.btn:active { transform: scale(0.98); }
-.btn:is(:disabled, [aria-disabled="true"]) { color: var(--ink-3); border-color: var(--line-2); cursor: default; transform: none; }
-.btn.first { background: var(--ink); border-color: var(--ink); color: var(--bg); }
-.btn.first:disabled { background: var(--ink-3); border-color: var(--ink-3); }
-.btn:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
-.btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
-.link, summary { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 4px; cursor: pointer; }
-summary { width: fit-content; list-style: none; }
-summary::-webkit-details-marker { display: none; }
-input:not([type="radio"], [type="file"]), textarea, select {
-  width: 100%; min-height: var(--control); padding: 7px 15px; border: 1px solid var(--edge); border-radius: 2px;
-  background: var(--lane); color: var(--ink); font: inherit; caret-color: var(--ink);
-}
-textarea { display: block; resize: none; field-sizing: content; max-height: 224px; font: var(--regular) var(--t20) / var(--l20) var(--words); }
-::placeholder { color: var(--ink-3); opacity: 1; }
-.acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s8) var(--s16); }
+.push.main { background: var(--key); color: var(--ink); }
+.push:active { transform: scale(0.98); }
+.push:disabled { background: var(--rule); color: var(--ink-2); transform: none; }
+.link { text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+.field { width: 100%; min-height: 48px; padding: 9px 14px; border: 1.5px solid var(--ink); border-radius: var(--r); background: var(--paper); }
+textarea.field { display: block; resize: none; field-sizing: content; max-height: 240px; font: 400 1.25rem / 1.4 var(--voice); }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
 
 @media (hover: hover) {
-  a:hover, .link:hover, summary:hover { text-decoration-color: var(--ink); }
-  .btn:not(:disabled, [aria-disabled="true"]):hover { background: var(--raise); border-color: var(--ink); }
-  .btn.first:not(:disabled):hover { background: var(--ink-2); border-color: var(--ink-2); }
+  .push:not(:disabled):hover { background: var(--well-2); }
+  .push.main:not(:disabled):hover { background: var(--key-2); }
 }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

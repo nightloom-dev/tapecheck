@@ -62,8 +62,8 @@ test("a sentence said out loud is checked next to the interview", async ({ page 
   await expect(page.locator("mark")).toBeVisible();
   await expect(page.getByRole("textbox", { name: /^Voice B/ })).toHaveValue("Alex");
 
-  // The marked half has its own button, and a voice needs a name before the search.
-  await page.getByRole("button", { name: "Check: Trams should always be free." }).click();
+  // The marked half takes the place of the whole line, and a voice needs a name before the search.
+  await expect(page.getByRole("button", { name: "Open now: Trams should always be free." })).toBeVisible();
   const panel = page.getByRole("complementary", { name: "Check" });
   await expect(panel.getByRole("heading", { name: "Who is Voice B?" })).toBeVisible();
   await panel.getByLabel(/^Recorded on/).fill("2024-05-20");
@@ -71,13 +71,12 @@ test("a sentence said out loud is checked next to the interview", async ({ page 
   await panel.getByRole("button", { name: "Save and check" }).click();
 
   await expect(panel.getByRole("heading", { name: "Then 11 Feb 2022" })).toBeVisible();
-  await expect(panel.getByText(/^Later, Alex Rowe at/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Found: Trams should always be free." })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator(".lines").getByText("Alex Rowe")).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "Later 20 May 2024" })).toBeVisible();
+  await expect(panel.getByText("0:01, Alex Rowe")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open now: Trams should always be free." })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".lines").getByTitle("Alex Rowe")).toBeVisible();
 
-  // The full page leads back to the same sentence.
-  await panel.getByRole("link", { name: "Open on a full page" }).click();
-  await expect(page.getByRole("heading", { name: "Alex Rowe", level: 1 })).toBeVisible();
-  await page.getByRole("link", { name: "Back to the interview" }).click();
+  // The address remembers the sentence.
+  await page.reload();
   await expect(panel.getByRole("heading", { name: "Then 11 Feb 2022" })).toBeVisible();
 });

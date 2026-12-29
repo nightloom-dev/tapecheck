@@ -26,6 +26,11 @@ function explainEnd({ stage, failure, name, person, sample, rejected, excerptsRe
   return ["Nothing earlier found", `${read} There may be podcasts we do not have.`];
 }
 
+const working = (check: OpenCheck) => ["finding", "searching", "reading"].indexOf(check.stage);
+
+/** The strip above a check that has no answer. */
+export const headline = (check: OpenCheck) => (working(check) >= 0 ? "Looking for earlier words" : check.stage === "asking" ? "One question first" : "No earlier words to show");
+
 /** Everything a check can be before it has an answer: working, asking, empty or stopped. `retry` replaces the form that
  *  starts over with other words. */
 export function Progress({ check, retry }: { check: OpenCheck; retry?: ReactNode }) {
@@ -34,19 +39,17 @@ export function Progress({ check, retry }: { check: OpenCheck; retry?: ReactNode
     const [title, advice] = explainEnd(check);
     return (
       <div className="state">
-        <h2>{title}</h2>
-        <p className="mute">{advice}</p>
+        <h3>{title}</h3>
+        <p>{advice}</p>
         {retry}
         {!check.sample && !retry && check.failure !== "credits" && <SentenceForm key={check._id} name={check.name} sentence={check.sentence} saidAt={check.saidAt} action="Check again" />}
       </div>
     );
   }
-  const now = ["finding", "searching", "reading"].indexOf(check.stage);
   return (
     <div className="state" role="status">
-      <h2>Checking the tape</h2>
-      <Stages now={now} notes={[check.person ? `${check.person.name}, ${check.person.about}` : check.name, check.excerptsRead ? `${check.excerptsRead} excerpts` : ""]} />
-      <p className="mute">This usually takes under half a minute.</p>
+      <Stages now={working(check)} notes={[check.person ? `${check.person.name}, ${check.person.about}` : check.name, check.excerptsRead ? `${check.excerptsRead} excerpts` : ""]} />
+      <p className="meta">This usually takes under half a minute.</p>
     </div>
   );
 }
@@ -57,7 +60,7 @@ export const Stages = ({ now, notes }: { now: number; notes: string[] }) => (
     {["Find the person", "Search earlier podcasts", "Read what they said"].map((step, index) => (
       <li key={step} data-step={index < now ? "done" : index === now ? "now" : "next"}>
         <b>{step}</b>
-        {index <= now && notes[index] && <span className="mute">{notes[index]}</span>}
+        {index <= now && notes[index] && <span className="meta">{notes[index]}</span>}
       </li>
     ))}
   </ol>
@@ -68,14 +71,14 @@ function Which({ check }: { check: OpenCheck }) {
   const { busy, problem, run } = useTask();
   return (
     <div className="state">
-      <h2>Which {check.name}?</h2>
-      <p className="mute">Several people have this name. Pick the one you mean.</p>
+      <h3>Which {check.name}?</h3>
+      <p>Several people have this name. Pick the one you mean.</p>
       <ul className="people">
         {check.candidates?.map((person) => (
           <li key={person.slug}>
             <button disabled={busy} onClick={() => run(() => choose({ visitorKey, check: check._id, slug: person.slug }))}>
               <b>{person.name}</b>
-              <span className="mute">{person.about}</span>
+              <span className="meta">{person.about}</span>
             </button>
           </li>
         ))}

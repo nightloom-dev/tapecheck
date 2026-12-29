@@ -28,10 +28,12 @@ web/             The React app.
   visitor.ts       The key kept in this browser.
   audio/           Tab, microphone or file into pieces of sound, and the AssemblyAI socket.
   screens/         Home, listening, result.
-  parts/           Pieces of the screens. HowItWorks follows one sample sentence down the first screen, Comparison puts
-                   then and now side by side, TimeLine holds every mention, Transcript and Panel are the two halves of
-                   the interview, Progress is a check without an answer yet.
-  styles/          tokens.css holds every colour, size and duration. base.css is type and controls, screens.css is layout.
+  parts/           Pieces of the screens. Recorder is the one object on all of them: Years on top, two Sides (then and
+                   now) and a bar of keys. Comparison fills it with an answer and puts Dates under it, Progress is a check
+                   without an answer yet. Transcript and Panel are the two halves of the interview, voices is who
+                   speaks. HowItWorks, OneQuestion, Start and Limits are blocks of the first page.
+  styles/          tokens.css holds every colour, size and duration. base.css is type and controls, recorder.css the
+                   recorder, screens.css the interview and a typed check, home.css the first page. art/ is the pictures.
 
 tests/           Vitest: core rules and server functions.
 evals/           Invented cases for the real Claude: what it finds, and which traps it avoids. Run by hand, never in CI.

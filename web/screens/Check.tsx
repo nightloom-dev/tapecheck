@@ -1,55 +1,48 @@
 import { useQuery } from "convex/react";
-import { timecode } from "../../core/dates";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { Comparison, Now } from "../parts/Comparison";
-import { areShort } from "../parts/mention";
 import { mentionsFound } from "../parts/messages";
 import { NotThem } from "../parts/NotThem";
-import { Progress } from "../parts/Progress";
+import { headline, Progress } from "../parts/Progress";
+import { Recorder } from "../parts/Recorder";
+import { Side } from "../parts/Side";
 import { Foot, Top } from "../parts/Top";
+import { NoYears } from "../parts/Years";
 import { go, to } from "../router";
 import { visitorKey } from "../visitor";
 
+/** The answer to a typed sentence. */
 export function Check({ check: id }: { check: Id<"checks"> }) {
   const check = useQuery(api.checks.checks.open, { visitorKey, check: id });
   if (!check) return <Top />;
   const name = check.person?.name ?? check.name;
-  const from = check.heardIn ?? "Typed by you";
-  const source = (
-    <p>
-      <b>{from}</b>
-      <span className="mute">{check.seconds === undefined ? "Words and date as you typed them." : `${name}, ${timecode(check.seconds)}`}</span>
-    </p>
-  );
+  const person = <NotThem check={check} then={(next) => go(`/check/${next}`)} />;
+  const source = <p className="meta">{check.heardIn ?? "Words and date as you typed them"}</p>;
   return (
     <>
       <Top title={name} sample={check.sample}>
-        <a className="btn" {...to(check.recording ? `/listen/${check.recording}#${check.statement ?? check.line}` : "/#start")}>
-          {check.recording ? "Back to the interview" : "New check"}
-        </a>
+        <a {...to("/#start")}>New check</a>
       </Top>
-      <main>
-        <div className="title">
-          <h1>{name}</h1>
-          <NotThem check={check} then={(next) => go(`/check/${next}`)} />
-        </div>
+      <main className="single">
+        <h1>{name}</h1>
         <p className="unseen" role="status">
           {check.stage === "done" && `${mentionsFound(check.quotes.length)} found`}
         </p>
         {check.stage === "done" ? (
-          <Comparison mentions={check.quotes} sentence={check.sentence} saidAt={check.saidAt} sample={check.sample} from={from}>
+          <Comparison mentions={check.quotes} sentence={check.sentence} saidAt={check.saidAt} sample={check.sample} person={person}>
             {source}
           </Comparison>
         ) : (
-          <section className="pair">
-            <div className="side">
+          <Recorder years={<NoYears>{headline(check)}</NoYears>}>
+            <Side kind="then" word="Then">
               <Progress check={check} />
-            </div>
-            <Now sentence={check.sentence} saidAt={check.saidAt} big={areShort(check.sentence, [])}>
+              {person}
+            </Side>
+            <Now sentence={check.sentence} saidAt={check.saidAt} long={check.sentence.length > 140}>
               {source}
             </Now>
-          </section>
+          </Recorder>
         )}
       </main>
       <Foot />

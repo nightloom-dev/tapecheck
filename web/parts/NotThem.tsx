@@ -17,7 +17,7 @@ export function NotThem({ check, then }: { check: OpenCheck; then?: (check: Id<"
     });
   if (!person) return null;
   return (
-    <p className="them mute">
+    <p className="them meta">
       {person.about || person.name}{" "}
       {!sample && (stage === "done" || stage === "nothing") && (
         <button className="link" onClick={another} disabled={busy}>

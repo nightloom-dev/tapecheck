@@ -1,40 +1,34 @@
-import type { ReactNode } from "react";
-import { timecode } from "../../core/dates";
+import { publishedDay, timecode } from "../../core/dates";
 import { SAMPLE_ANSWER, SAMPLE_EXCERPTS, SAMPLE_INTERVIEW, SAMPLE_PEOPLE, SAMPLE_SENTENCE } from "../../core/sample";
-import { Comparison } from "./Comparison";
+import { Cap } from "./icons";
 import { mentionsFound } from "./messages";
 import { Stages } from "./Progress";
 
-const MARKED = [SAMPLE_SENTENCE, "Sponsored shelves pay for free delivery."];
 const HEARD = SAMPLE_INTERVIEW.lines.slice(2, 6);
 const PERSON = SAMPLE_PEOPLE[0]!;
-const nameOf = (label: string) => SAMPLE_INTERVIEW.speakers.find((speaker) => speaker.label === label)!.name;
+const firstName = (label: string) => SAMPLE_INTERVIEW.speakers.find((speaker) => speaker.label === label)!.name.split(" ")[0];
 
 /** One sentence of the sample interview, followed from the moment it is said to its answer. */
-export function HowItWorks({ saidAt, children }: { saidAt: number; children: ReactNode }) {
-  const [askedAt] = HEARD.find(([, , text]) => text.includes(SAMPLE_SENTENCE))!;
+export function HowItWorks({ sample, busy }: { sample: () => void; busy: boolean }) {
   return (
-    <section id="how" className="block" aria-labelledby="how-title">
-      <header className="title">
-        <h2 id="how-title">How it works</h2>
-        <p className="mute">{children}</p>
-      </header>
+    <section id="how" className="band how" aria-labelledby="how-title">
+      <h2 id="how-title">From one sentence to an earlier one</h2>
       <ol>
-        <li className="pair step">
-          <Words number={1} title="Play an interview">
-            Share a browser tab, turn on the microphone or choose a file. AssemblyAI writes down who says what, and Claude underlines the sentences worth checking.
-          </Words>
-          <ol className="lines still" aria-label="Part of the sample interview">
+        <li>
+          <h3>
+            <span>1</span> Play an interview
+          </h3>
+          <p>AssemblyAI writes down who says what while people talk. Claude marks the sentences worth checking.</p>
+          <ol className="sheet lines" aria-label="Part of the sample interview">
             {HEARD.map(([seconds, label, text]) => {
-              const mark = MARKED.find((sentence) => text.includes(sentence));
-              const [before, after] = mark ? text.split(mark) : [text];
+              const [before, after] = text.split(SAMPLE_SENTENCE);
               return (
-                <li key={seconds} data-marked={!!mark}>
-                  <span className="small mute">{timecode(seconds)}</span>
-                  <span className="who">{nameOf(label)}</span>
+                <li key={seconds} data-state={after === undefined ? "plain" : "due"} data-first={label === "A"}>
+                  <span className="meta">{timecode(seconds)}</span>
+                  <span className="meta who">{firstName(label)}</span>
                   <p className="words">
                     {before}
-                    {mark && <mark>{mark}</mark>}
+                    {after !== undefined && <mark>{SAMPLE_SENTENCE}</mark>}
                     {after}
                   </p>
                 </li>
@@ -42,50 +36,35 @@ export function HowItWorks({ saidAt, children }: { saidAt: number; children: Rea
             })}
           </ol>
         </li>
-        <li className="pair step">
-          <Words number={2} title="Pick a sentence">
-            TapeCheck finds the person in a podcast archive, searches their earlier episodes through Firecrawl and reads what they said about the same thing. It usually takes under half a minute.
-          </Words>
-          <div>
-            <div className="asked">
-              <p className="small mute">
-                {PERSON.name} at {timecode(askedAt)}
-              </p>
-              <blockquote className="words">{SAMPLE_SENTENCE}</blockquote>
-            </div>
-            <div className="state">
-              <Stages now={3} notes={[`${PERSON.name}, ${PERSON.about}`, `${SAMPLE_EXCERPTS.length} excerpts`, mentionsFound(SAMPLE_ANSWER.length)]} />
-            </div>
+        <li>
+          <h3>
+            <span>2</span> Pick a sentence
+          </h3>
+          <p>It searches earlier episodes through Firecrawl. Usually under half a minute.</p>
+          <div className="sheet search">
+            <Stages now={3} notes={[PERSON.name, `${SAMPLE_EXCERPTS.length} excerpts`, mentionsFound(SAMPLE_ANSWER.length)]} />
           </div>
         </li>
         <li>
-          <div className="title step">
-            <Words number={3} title="Compare then and now" />
-            <p>The earlier words stand next to the later ones, with the date, the show and a link to the episode. There is no verdict: you decide what the difference means.</p>
+          <h3>
+            <span>3</span> Compare then and now
+          </h3>
+          <p>Every answer has its date, show and a link to the episode. There is no verdict: you decide.</p>
+          <div className="plate">
+            <ul className="stacked">
+              {SAMPLE_ANSWER.map((mention) => (
+                <li key={mention.publishedAt} data-main={mention.quote.main}>
+                  <b>{publishedDay(mention.publishedAt)}</b>
+                  <span className="meta">{mention.show}</span>
+                </li>
+              ))}
+            </ul>
+            <button className="key main" onClick={sample} disabled={busy}>
+              <Cap icon="play" name="Open the sample" note="See this answer" />
+            </button>
           </div>
-          <Comparison mentions={SAMPLE_ANSWER} sentence={SAMPLE_SENTENCE} saidAt={saidAt} sample from={SAMPLE_INTERVIEW.show}>
-            <SampleSource />
-          </Comparison>
         </li>
       </ol>
     </section>
   );
 }
-
-const Words = ({ number, title, children }: { number: number; title: string; children?: ReactNode }) => (
-  <div className="side">
-    <h3>
-      <span className="mute">{number}</span> {title}
-    </h3>
-    {children && <p>{children}</p>}
-  </div>
-);
-
-/** Where the later words of the sample come from. */
-export const SampleSource = () => (
-  <p>
-    <b>{SAMPLE_INTERVIEW.show}</b>
-    <span className="mute">“{SAMPLE_INTERVIEW.title}”</span>
-    <span className="mute">Host {nameOf("A")}</span>
-  </p>
-);

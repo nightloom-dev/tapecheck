@@ -19,8 +19,9 @@ People who listen to long interviews, journalists, and hosts preparing for a gue
    When a sentence seems to belong to another voice, the visitor is asked who said it before anything is searched. The answer
    moves only that sentence, because one turn can hold the words of two people.
 2. **Name the speakers.** TapeCheck suggests a name when it hears one. The person confirms or types it.
-3. **Pick a sentence.** Sentences that can be checked are marked. Any other line can be checked too.
-4. **Check the tape.** The check runs in visible stages: finding the person, searching the tape, reading the excerpts.
+3. **Pick a sentence.** Sentences that can be checked are marked in yellow. Any other line can be checked too. One big key
+   checks the next marked sentence, or the newest one while people are still talking.
+4. **Look for earlier words.** The check runs in visible stages: finding the person, searching earlier podcasts, reading.
    When several people share the name, it stops and asks which one. If the answer is about a namesake, "Not this person"
    asks again without them. A voice in an interview is looked up once: its next check starts from the same person.
 5. **Read then and now.** Both statements, the lines around the earlier one and the other earlier mentions by date. The one

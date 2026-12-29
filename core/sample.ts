@@ -112,6 +112,6 @@ const mentionOf = (episodeId: string, line: number, main = false) => {
 };
 
 /** Two finished checks for the first screen. One is seen at a glance, the other with every mention. */
-export const SAMPLE_GLANCE = { sentence: "Per-order pay is what drivers ask us for.", mentions: [mentionOf("sample-drivers", 2, true)] };
+export const SAMPLE_GLANCE = { seconds: 222, sentence: "Per-order pay is what drivers ask us for.", mentions: [mentionOf("sample-drivers", 2, true)] };
 export const SAMPLE_SENTENCE = "Now there are ads in the app, and I think they make it better.";
 export const SAMPLE_ANSWER = [mentionOf("sample-pilot", 2), mentionOf("sample-midnight", 2, true), mentionOf("sample-raise", 1), mentionOf("sample-cart", 1)];

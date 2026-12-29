@@ -7,6 +7,8 @@ export default defineConfig({
   fullyParallel: true,
   workers: 4,
   timeout: 30_000,
+  // A check takes several steps on the server.
+  expect: { timeout: 10_000 },
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "line",
   use: {

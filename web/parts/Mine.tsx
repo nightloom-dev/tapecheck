@@ -19,21 +19,19 @@ export function Mine({ recordings, checks }: Props) {
   ];
   if (!rows.length) return null;
   return (
-    <section aria-labelledby="mine">
-      <div className="title">
-        <h2 id="mine">Your interviews and checks, last 24 hours</h2>
-      </div>
-      <ul className="mine">
+    <section className="recent" aria-labelledby="mine">
+      <h3 id="mine">Your interviews and checks, last 24 hours</h3>
+      <ul className="plate">
         {rows
           .sort((a, b) => b.at - a.at)
           .slice(0, 6)
           .map((row) => (
             <li key={row.path}>
               <a {...to(row.path)}>
-                <span className="mute">{new Date(row.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                <span className="meta">{new Date(row.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
                 <b>{row.who}</b>
                 <span className="words">{row.title}</span>
-                <span className="mute">{row.state}</span>
+                <span className="meta">{row.state}</span>
               </a>
             </li>
           ))}

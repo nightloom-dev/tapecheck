@@ -55,7 +55,12 @@ The podcast archive is paid per call and the budget is small, so the page now sa
 A check costs less: the original episode is looked up only when somebody wants to hear it, and a voice in an interview is looked up once. One network gets two of the longest checks a day and gets back what they did not use.
 Files: `core/credits.ts`, `convex/visitors/`, `convex/archive/firecrawl.ts`, `convex/checks/`, `convex/crons.ts`, `web/parts/ChecksLeft.tsx`, `web/parts/mention.tsx`.
 
-### 2026-12-29
+### 2026-12-29 - c34fed8
 The sample interview played once and then stood still for a day. It now plays from the start each time, and "Play again" does the same on the spot.
 Its words never change, so Claude's marks and answers for it live in the action cache: a sentence is underlined as soon as it is said, and the sample goes on working when Claude does not. Answers from the real archive are never cached.
 Files: `convex/listening/marking.ts`, `convex/listening/recordings.ts`, `convex/checks/steps.ts`, `convex/crons.ts`, `web/screens/Listen.tsx`.
+
+### 2026-12-29
+New look and fewer steps. Every screen is now one recorder: the years on top, then and now as two printed fields with the same weight, and one bar of keys with a single yellow one, which is always the next thing to do.
+One key checks the next marked sentence, dates and years pick an earlier mention, and on a phone the answer takes the place of the interview until you go back to the same line. The first page starts the sample with one click and shows nine years of answers to one question.
+Files: `web/parts/Recorder.tsx`, `web/parts/Years.tsx`, `web/parts/Side.tsx`, `web/parts/Dates.tsx`, `web/parts/Panel.tsx`, `web/screens/`, `web/styles/`, `e2e/`.

@@ -19,7 +19,7 @@ export async function transcription(page: Page) {
 export async function turnOnMicrophone(page: Page) {
   const service = await transcription(page);
   await page.goto("/");
-  await page.getByRole("button", { name: "Turn on the microphone" }).click();
+  await page.getByRole("button", { name: "Microphone" }).click();
   await page.waitForURL("**/listen/**");
   return service;
 }

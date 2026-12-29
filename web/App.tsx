@@ -28,16 +28,12 @@ class Catch extends Component<{ children: ReactNode }, { error: unknown }> {
     return (
       <>
         <Top title="Not here" />
-        <main>
-          <div className="title">
-            <h1>Nothing to show</h1>
-            <p role="alert">{explain(error instanceof ConvexError ? error : new ConvexError({ kind: "missing" }))}</p>
-          </div>
-          <div className="state">
-            <a className="btn first" {...to("/#start")}>
-              Start a new check
-            </a>
-          </div>
+        <main className="lost">
+          <h1>Nothing to show</h1>
+          <p role="alert">{explain(error instanceof ConvexError ? error : new ConvexError({ kind: "missing" }))}</p>
+          <a className="push main" {...to("/#start")}>
+            Start a new check
+          </a>
         </main>
       </>
     );
