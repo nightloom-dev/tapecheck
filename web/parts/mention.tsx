@@ -1,10 +1,16 @@
+import { useMutation } from "convex/react";
 import { type ReactNode, useId, useState } from "react";
+import { api } from "../../convex/_generated/api";
+import type { Id } from "../../convex/_generated/dataModel";
 import { publishedDay, timeBetween, timecode } from "../../core/dates";
 import { isAudioFile, linkAtMoment } from "../../core/links";
 import type { Excerpt } from "../../core/quotes";
+import { visitorKey } from "../visitor";
+import { useTask } from "./useTask";
 
-/** An earlier moment as the server returns it: a few lines, some of which are the quote. */
-export type Mention = Omit<Excerpt, "episodeId"> & { original?: string; quote: { first: number; last: number; main: boolean } };
+/** An earlier moment as the server returns it: a few lines, some of which are the quote. The original is null when it was
+ *  not found, and missing while nobody has asked for it. An example on the first screen belongs to no check. */
+export type Mention = Omit<Excerpt, "episodeId"> & { check?: Id<"checks">; original?: string | null; quote: { first: number; last: number; main: boolean } };
 
 export const wordsOf = ({ lines, quote }: Mention) =>
   lines
@@ -70,22 +76,44 @@ export function Then({ mentions, picked, saidAt, sample, big, steps }: { mention
   );
 }
 
+const focus = (element: HTMLElement | null) => element?.focus();
+
 function Source({ mention, sample }: { mention: Mention; sample: boolean }) {
-  const { seconds } = mention.lines[mention.quote.first]!;
+  const { check, show, episode, hosts, original, link, quote, lines } = mention;
+  const { seconds } = lines[quote.first]!;
+  const at = timecode(seconds);
+  const askOriginal = useMutation(api.checks.checks.askOriginal);
+  const { problem, run } = useTask();
+  const [wanted, setWanted] = useState(false);
+  const finding = wanted && !problem;
+  const find = () => {
+    if (finding) return;
+    setWanted(true);
+    void run(() => askOriginal({ visitorKey, check: check! }));
+  };
   return (
     <div className="source">
       <p>
-        <b>{mention.show}</b>
-        <span className="mute">“{mention.episode}”</span>
-        <span className="mute">{mention.hosts.length ? `Host ${mention.hosts.join(" and ")}` : "Host not named"}</span>
+        <b>{show}</b>
+        <span className="mute">
+          “{sample ? episode : <a href={link} target="_blank" rel="noreferrer">{episode}</a>}”
+        </span>
+        <span className="mute">{hosts.length ? `Host ${hosts.join(" and ")}` : "Host not named"}</span>
       </p>
       {sample ? (
-        <p className="mute">Invented show, nothing to play. It is said at {timecode(seconds)}.</p>
-      ) : mention.original && isAudioFile(mention.original) ? (
-        <Player url={linkAtMoment(mention.original, seconds)} at={timecode(seconds)} />
+        <p className="mute">Invented show, nothing to play. It is said at {at}.</p>
+      ) : check && quote.main && original === undefined ? (
+        <div>
+          <button className="btn" onClick={find} aria-disabled={finding}>
+            {finding ? "Finding the episode…" : `Listen at ${at}`}
+          </button>
+          <p role="alert">{problem}</p>
+        </div>
+      ) : original && isAudioFile(original) ? (
+        <Player url={linkAtMoment(original, seconds)} at={at} open={wanted} />
       ) : (
-        <a className="btn" href={mention.original ? linkAtMoment(mention.original, seconds) : mention.link} target="_blank" rel="noreferrer">
-          {mention.original ? `Listen at ${timecode(seconds)}` : `Open at ${timecode(seconds)} in the podcast archive`}
+        <a className="btn" ref={wanted ? focus : undefined} href={original ? linkAtMoment(original, seconds) : link} target="_blank" rel="noreferrer">
+          {original ? `Open the episode at ${at}` : `Open at ${at} in the podcast archive`}
         </a>
       )}
     </div>
@@ -93,8 +121,8 @@ function Source({ mention, sample }: { mention: Mention; sample: boolean }) {
 }
 
 /** Plays the publisher's own file from the publisher's address. */
-function Player({ url, at }: { url: string; at: string }) {
-  const [state, setState] = useState<"closed" | "open" | "failed">("closed");
+function Player({ url, at, open }: { url: string; at: string; open: boolean }) {
+  const [state, setState] = useState<"closed" | "open" | "failed">(open ? "open" : "closed");
   if (state === "closed")
     return (
       <button className="btn" onClick={() => setState("open")}>
@@ -111,7 +139,7 @@ function Player({ url, at }: { url: string; at: string }) {
         and go to {at}.
       </p>
     );
-  return <audio ref={(player) => player?.focus()} src={url} controls autoPlay aria-label={`The original episode, from ${at}`} onError={() => setState("failed")} />;
+  return <audio ref={focus} src={url} controls autoPlay aria-label={`The original episode, from ${at}`} onError={() => setState("failed")} />;
 }
 
 function Around({ mention: { lines, quote } }: { mention: Mention }) {

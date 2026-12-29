@@ -79,8 +79,9 @@ npx convex env set ANTHROPIC_API_KEY <key>
 npm run dev           # http://localhost:5199
 ```
 
-The sample needs only the Anthropic key. A real check costs 20 to 45 Firecrawl credits, and `DAILY_CREDIT_LIMIT` (120 by
-default) stops the day's spending.
+The sample needs only the Anthropic key. A real check costs 20 to 40 Firecrawl credits, and finding the original episode 5
+more when somebody wants to hear it. `DAILY_CREDIT_LIMIT` (120 by default) stops the day's spending, and one network gets two
+of the longest checks a day.
 
 `npm run verify` checks folder boundaries, types, tests and the build. `npm run e2e` runs the browser tests against local
 stand-ins for the three services, so it costs nothing. `npm run measure` asks the real Claude and needs `ANTHROPIC_API_KEY` in

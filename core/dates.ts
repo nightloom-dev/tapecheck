@@ -42,3 +42,5 @@ const written = (date: number, timeZone?: string) => new Date(date).toLocaleDate
 /** 14 Mar 2021. Podcasts are dated in UTC, and today is the reader's own day. */
 export const publishedDay = (date: number) => written(date, "UTC");
 export const readersDay = (date: number) => written(date);
+/** 30 Dec, 02:00, on the reader's own clock. */
+export const readersMoment = (date: number) => new Date(date).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });

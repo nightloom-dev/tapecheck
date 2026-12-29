@@ -6,7 +6,7 @@ Read this first. A file that is not on the map does not belong in the repository
 core/            Rules without network or storage. Imports nothing from the other folders.
   quotes.ts        Copies a quote out of archive lines, checks who spoke it, cuts a line at its marked sentences.
   shows.ts         Picks the show to search when the person search returns too little.
-  credits.ts       What a check can cost and whether the day can afford it.
+  credits.ts       What a check can cost and how many checks some credits pay for.
   dates.ts         "14 Mar 2021", "5 years 9 months earlier", timecodes, how long things are kept.
   timeline.ts      Where a date stands between the first mention and today, and the years above it.
   turns.ts         Reads AssemblyAI's messages and keeps one clock over several connections.
@@ -16,7 +16,7 @@ core/            Rules without network or storage. Imports nothing from the othe
 
 convex/          The server. Every folder is one responsibility.
   schema.ts        Tables.
-  crons.ts         Erases what is older than a day.
+  crons.ts         Erases what is older than a day, and asks once an hour what is left on the archive account.
   visitors/        Who is asking, how often they may ask, and the day's credit budget.
   listening/       Recordings and their lines, and the short-lived AssemblyAI token.
   reading/         Claude: finds checkable sentences, chooses the earlier words.
@@ -57,7 +57,10 @@ web ──> convex/listening ──> reading ──> Claude
 1. `finding`: the name becomes one person in the archive. Several matches: the workflow waits for the visitor's choice.
 2. `searching`: earlier podcasts, first by person, then in the show where they speak most.
 3. `reading`: Claude receives numbered lines and answers with numbers. `core/quotes` copies the words.
-4. `done`, `nothing` or `failed`: unused credits go back to the day.
+4. `done`, `nothing` or `failed`: unused credits go back to the day and to the visitor's network.
+
+The original episode is looked up after that, once, when the visitor wants to hear it. Without it the quote still links to its
+page in the archive.
 
 ## Decisions
 

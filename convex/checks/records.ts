@@ -1,9 +1,13 @@
 import { cleanup, vResultValidator, vWorkflowId } from "@convex-dev/workflow";
 import { v } from "convex/values";
 import { components, internal } from "../_generated/api";
-import { internalMutation, internalQuery } from "../_generated/server";
+import type { Doc } from "../_generated/dataModel";
+import { internalMutation, internalQuery, type MutationCtx } from "../_generated/server";
+import { costOf } from "../../core/credits";
+import type { Person } from "../../core/quotes";
 import schema, { failure, line, person, stage } from "../schema";
 import { settleCredits } from "../visitors/credits";
+import { returnShare } from "../visitors/limits";
 
 /** An open question holds credits that others could use. */
 const ANSWER_WITHIN = 5 * 60 * 1000;
@@ -50,9 +54,21 @@ export const pay = internalMutation({
   },
 });
 
+/** The interview keeps who a voice is in the archive. Its next sentence needs no lookup and no second question. */
+export async function rememberPerson(ctx: MutationCtx, { recording: id, name }: Doc<"checks">, person: Person | undefined) {
+  const recording = id && (await ctx.db.get("recordings", id));
+  if (!recording) return;
+  await ctx.db.patch("recordings", recording._id, { speakers: recording.speakers.map((one) => (one.name === name ? { ...one, person } : one)) });
+}
+
 export const setPerson = internalMutation({
   args: { check, person },
-  handler: async (ctx, args) => ctx.db.patch("checks", args.check, { person: args.person }),
+  handler: async (ctx, args) => {
+    const row = await ctx.db.get("checks", args.check);
+    if (!row) return;
+    await ctx.db.patch("checks", row._id, { person: args.person });
+    await rememberPerson(ctx, row, args.person);
+  },
 });
 
 /** Several people fit the name. The workflow sleeps until the visitor chooses, but not for ever. */
@@ -108,7 +124,7 @@ export const keepQuotes = internalMutation({
 });
 
 export const setOriginal = internalMutation({
-  args: { excerpt: v.id("excerpts"), original: v.string() },
+  args: { excerpt: v.id("excerpts"), original: v.union(v.string(), v.null()) },
   handler: async (ctx, args) => ctx.db.patch("excerpts", args.excerpt, { original: args.original }),
 });
 
@@ -119,7 +135,10 @@ export const close = internalMutation({
     await cleanup(ctx, components.workflow, args.workflowId);
     const row = await ctx.db.get("checks", args.context.check);
     if (!row) return;
-    if (!row.sample) await settleCredits(ctx, row);
+    if (!row.sample) {
+      await settleCredits(ctx, row);
+      await returnShare(ctx, row.network, costOf(row.costs));
+    }
     if (args.result.kind !== "success" && row.stage !== "failed") {
       await ctx.db.patch("checks", row._id, { stage: "failed", failure: row.failure ?? "archive" });
     }

@@ -70,6 +70,7 @@ export function standIn(path: string, body: Json, free = false): Json | null {
     const { data, cost } = archive(capability, options);
     return { success: true, data: { alexandria: [{ provider: "particle", capability, creditsCost: free ? 0 : cost, data }] } };
   }
+  if (path === "/v2/team/credit-usage") return { success: true, data: { remainingCredits: 1000, planCredits: 1000, billingPeriodEnd: "2027-01-12T00:00:00Z" } };
   if (path === "/v1/messages") {
     const text = JSON.stringify(claude(JSON.parse((body.messages as { content: string }[])[0]!.content) as Material));
     return { id: "msg_1", type: "message", role: "assistant", model: "stand-in", content: [{ type: "text", text }], stop_reason: "end_turn", stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } };

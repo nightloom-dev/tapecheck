@@ -3,7 +3,8 @@ import { cronJobs } from "convex/server";
 import { v } from "convex/values";
 import { components, internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
-import { internalMutation, type MutationCtx } from "./_generated/server";
+import { env, internalAction, internalMutation, type MutationCtx } from "./_generated/server";
+import { readAccount } from "./archive/firecrawl";
 
 /** Rows per run. When more is left, the next run starts as soon as these are gone. */
 const AT_ONCE = 50;
@@ -11,7 +12,15 @@ const NEXT_RUN = 5000;
 
 const crons = cronJobs();
 crons.interval("erase what is older than a day", { minutes: 15 }, internal.crons.eraseExpired, {});
+crons.interval("ask what is left on the archive account", { hours: 1 }, internal.crons.askAccount, {});
 export default crons;
+
+export const askAccount = internalAction({
+  args: {},
+  handler: async (ctx) => {
+    if (env.FIRECRAWL_API_KEY) await ctx.runMutation(internal.visitors.credits.saveAccount, await readAccount());
+  },
+});
 
 async function eraseCheck(ctx: MutationCtx, check: Doc<"checks">) {
   if (check.workflow && !["done", "nothing", "failed"].includes(check.stage)) {

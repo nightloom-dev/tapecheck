@@ -5,6 +5,7 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { to } from "../router";
 import { visitorKey } from "../visitor";
+import { ChecksLeft, useBudget } from "./ChecksLeft";
 import { Steps, Then, usePicked } from "./mention";
 import { mentionsFound } from "./messages";
 import { NotThem } from "./NotThem";
@@ -36,6 +37,11 @@ function Hint({ row }: { row: Recording }) {
             ? "They are underlined in the interview. Press Check next to one, and the earlier words appear here."
             : "Sentences worth checking get underlined shortly after they are said. You can check any other line too."}
         </p>
+        {row.source !== "sample" && (
+          <p>
+            <ChecksLeft />
+          </p>
+        )}
       </div>
       {row.source !== "sample" && row.speakers.length > 0 && (
         <div className="state">
@@ -57,7 +63,8 @@ function Sentence({ row, picked, busy, problem, start, close }: Props & { picked
   const check = useQuery(api.checks.checks.open, known ? { visitorKey, check: known._id } : "skip");
   const label = labelOf(picked);
   const speaker = row.speakers.find((one) => one.label === label);
-  const again = (
+  const usedUp = useBudget()?.left === 0 && row.source !== "sample";
+  const again = !usedUp && (
     <button className="btn first" onClick={() => start(picked)} disabled={busy}>
       Try again
     </button>

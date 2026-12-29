@@ -5,6 +5,6 @@ import { standIn } from "../tests/standins.ts";
 createServer(async (request, response) => {
   let body = "";
   for await (const chunk of request) body += chunk;
-  const answer = request.method === "POST" ? standIn(new URL(request.url!, "http://localhost").pathname, JSON.parse(body), true) : null;
+  const answer = standIn(new URL(request.url!, "http://localhost").pathname, JSON.parse(body || "{}"), true);
   response.writeHead(answer ? 200 : 404, { "content-type": "application/json" }).end(JSON.stringify(answer));
 }).listen(4599, "127.0.0.1");

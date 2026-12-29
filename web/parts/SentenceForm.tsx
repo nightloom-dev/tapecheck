@@ -1,16 +1,16 @@
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
 import { type FormEvent, useId } from "react";
 import { dayToType, dayTyped } from "../../core/dates";
 import { api } from "../../convex/_generated/api";
 import { go } from "../router";
 import { visitorKey } from "../visitor";
-import { USED_UP } from "./messages";
+import { ChecksLeft, useBudget } from "./ChecksLeft";
 import { useTask } from "./useTask";
 
 /** A name, a sentence and its day. Also used to correct them after a check that found nothing. */
 export function SentenceForm({ name = "", sentence = "", saidAt = Date.now(), action = "Check the tape" }: { name?: string; sentence?: string; saidAt?: number; action?: string }) {
   const check = useMutation(api.checks.checks.checkSentence);
-  const usedUp = useQuery(api.checks.checks.available) === false;
+  const budget = useBudget();
   const { busy, problem, run } = useTask();
   const id = useId();
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -29,11 +29,15 @@ export function SentenceForm({ name = "", sentence = "", saidAt = Date.now(), ac
       <label htmlFor={`${id}day`}>When</label>
       <input id={`${id}day`} name="day" type="date" defaultValue={dayToType(saidAt)} min="1950-01-01" max={dayToType(Date.now())} required />
       <div className="acts">
-        <button className="btn first" disabled={busy || usedUp}>
+        <button className="btn first" disabled={busy || budget?.left === 0}>
           {action}
         </button>
         <p role="alert">{problem}</p>
-        {usedUp && !problem && <p className="mute">{USED_UP}</p>}
+        {!problem && (
+          <p>
+            <ChecksLeft />
+          </p>
+        )}
       </div>
     </form>
   );
