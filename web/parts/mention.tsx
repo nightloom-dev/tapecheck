@@ -57,7 +57,9 @@ const Source = ({ mention: { episode, hosts, link, quote, lines }, sample }: { m
 export function Around({ mention: { lines, quote, show, episode, publishedAt } }: { mention: Mention }) {
   const title = useId();
   const section = useRef<HTMLElement>(null);
-  useEffect(() => section.current?.scrollIntoView({ block: "nearest" }), []);
+  useEffect(() => {
+    section.current?.scrollIntoView({ block: "nearest" });
+  }, []);
   // Sentences of one turn are one paragraph again, except where the quote begins and ends.
   const turns: { speaker: string; seconds: number; text: string; quoted: boolean }[] = [];
   lines.forEach(({ speaker, seconds, text }, index) => {

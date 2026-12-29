@@ -162,7 +162,7 @@ for (const [device, viewport] of [["a computer", { width: 1280, height: 800 }], 
     await found.press("Enter");
     // On a phone the answer takes the place of the interview.
     await expect(page.getByRole("list", { name: "Interview" })).toBeVisible({ visible: viewport.width > 900 });
-    await expect(panel.getByRole("heading", { name: /^Now/ })).toBeInViewport();
+    await expect(panel.getByRole("heading", { name: /^Then/ })).toBeInViewport();
     await panel.getByRole("button", { name: "Close" }).click();
     await expect(found).toBeFocused();
     await looksRight(page);
