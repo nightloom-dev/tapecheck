@@ -1,239 +1,171 @@
-import { useMutation, useQuery } from "convex/react";
-import { type ChangeEvent, type FormEvent, useId } from "react";
-import { dayToType, dayTyped, nowOrLater, timecode } from "../../core/dates";
+import { useQuery } from "convex/react";
+import type { ReactNode } from "react";
 import { api } from "../../convex/_generated/api";
-import type { Id } from "../../convex/_generated/dataModel";
-import { to } from "../router";
+import { nowOrLater, readersDay, timecode } from "../../core/dates";
 import { visitorKey } from "../visitor";
 import { ChecksLeft, useBudget } from "./ChecksLeft";
-import { Steps, Then, usePicked } from "./mention";
+import { Comparison, Now } from "./Comparison";
+import { Cap } from "./icons";
 import { mentionsFound } from "./messages";
 import { NotThem } from "./NotThem";
-import { type OpenCheck, Progress } from "./Progress";
-import { NOBODY } from "../../core/turns";
-import { checkOf, isUnsure, labelOf, type Picked, type Recording, voice } from "./recording";
-import { TimeLine } from "./TimeLine";
-import { useTask } from "./useTask";
+import { headline, Progress } from "./Progress";
+import { Recorder } from "./Recorder";
+import { checkOf, isUnsure, labelOf, nextOf, type Picked, type Recording, voice } from "./recording";
+import { Side } from "./Side";
+import { NameForm, RecordedOn, SaidBy, WhoSaidIt } from "./voices";
+import { NoYears } from "./Years";
 
-type Props = { row: Recording; picked: Picked | null; busy: boolean; problem: string; start: (picked: Picked) => void; close: () => void };
+type Props = {
+  row: Recording;
+  picked: Picked | null;
+  live: boolean;
+  busy: boolean;
+  problem: string;
+  start: (picked: Picked) => void;
+  pick: (picked: Picked) => void;
+  close: () => void;
+};
 
 /** Stays next to the interview and shows the picked sentence: who said it, the check, the earlier words. */
-export function Panel({ row, picked, busy, problem, start, close }: Props) {
+export function Panel(props: Props) {
+  const { picked, row } = props;
   return (
-    <aside className="panel" aria-label="Check" tabIndex={-1}>
-      {picked ? <Sentence key={picked.line._id} {...{ row, picked, busy, problem, start, close }} /> : <Hint row={row} />}
-    </aside>
-  );
-}
-
-function Hint({ row }: { row: Recording }) {
-  const count = row.statements.length;
-  return (
-    <>
-      <div className="state">
-        <h2>{count ? `${count} ${count === 1 ? "sentence" : "sentences"} to check` : "Nothing marked yet"}</h2>
-        <p className="mute">
-          {count
-            ? "They are underlined in the interview. Press Check next to one, and the earlier words appear here."
-            : "Sentences worth checking get underlined shortly after they are said. You can check any other line too."}
-        </p>
-        {row.source !== "sample" && (
-          <p>
-            <ChecksLeft />
-          </p>
-        )}
-      </div>
-      {row.source !== "sample" && row.speakers.length > 0 && (
-        <div className="state">
+    <aside className="rig" aria-label="Check" tabIndex={-1}>
+      {picked ? <Sentence key={picked.line._id} {...props} picked={picked} /> : <Hint {...props} />}
+      {!picked && row.source !== "sample" && row.speakers.length > 0 && (
+        <section className="sheet voices">
           <h2>Who is speaking</h2>
-          <p className="mute">The search needs full names.</p>
+          <p className="meta">The search needs full names.</p>
           {row.speakers.map((speaker) => (
             <NameForm key={speaker.label} recording={row._id} speaker={speaker} action={speaker.name ? "Change" : "Save"} />
           ))}
           <RecordedOn row={row} />
-        </div>
+          <p className="meta">
+            <ChecksLeft />
+          </p>
+        </section>
       )}
-    </>
+    </aside>
   );
 }
 
-function Sentence({ row, picked, busy, problem, start, close }: Props & { picked: Picked }) {
+/** Before anything is picked. The big key checks the next sentence, so nobody has to aim at a line that moves. */
+function Hint({ row, live, pick }: Props) {
+  const count = row.statements.length;
+  const next = nextOf(row, null, live);
+  return (
+    <Recorder
+      years={<NoYears>{count ? `${count} ${count === 1 ? "sentence" : "sentences"} worth checking so far` : "Nothing marked yet"}</NoYears>}
+      keys={
+        <button className="key main" onClick={() => next && pick(next)} aria-disabled={!next}>
+          <Cap icon="check" name={live ? "Check the newest" : "Check the next one"} note={next ? `“${next.statement!.sentence}”` : count ? "Every yellow sentence is checked" : "Waiting for a sentence worth checking"} />
+        </button>
+      }
+    >
+      <Side kind="then" word="Then">
+        <p className="wait">What the same person said about it before comes here, with the date, the show and the host.</p>
+      </Side>
+      <Side kind="now" word={nowOrLater(row.saidAt)} day={readersDay(row.saidAt)}>
+        <p className="wait">Pick a sentence. Yellow ones are worth checking, and any other line can be checked too.</p>
+      </Side>
+    </Recorder>
+  );
+}
+
+function Sentence({ row, picked, live, busy, problem, start, pick, close }: Props & { picked: Picked }) {
   const { line, statement } = picked;
   const known = checkOf(row, picked);
   const check = useQuery(api.checks.checks.open, known ? { visitorKey, check: known._id } : "skip");
   const label = labelOf(picked);
-  const speaker = row.speakers.find((one) => one.label === label);
-  const usedUp = useBudget()?.left === 0 && row.source !== "sample";
-  const again = !usedUp && (
-    <button className="btn first" onClick={() => start(picked)} disabled={busy}>
-      Try again
-    </button>
+  const sentence = statement?.sentence ?? line.text;
+  const next = nextOf(row, picked, live);
+  const real = row.source !== "sample";
+  const keys = (
+    <>
+      <button className="key" onClick={() => next && pick(next)} aria-disabled={!next}>
+        <Cap icon="next" name="Check the next" note={next ? `“${next.statement!.sentence}”` : "No other yellow sentence yet"} />
+      </button>
+      <button className="key close" onClick={close}>
+        <Cap icon="close" name="Close" note="Back to the interview" />
+      </button>
+    </>
   );
-  const rename = speaker && row.source !== "sample" && <NameForm key={label} recording={row._id} speaker={speaker} action="Save and check" then={() => start(picked)} />;
+  const said = (
+    <>
+      <p className="meta">
+        {timecode(line.seconds)}, {voice(row, label)}
+      </p>
+      {real && !isUnsure(picked) && <SaidBy row={row} picked={picked} />}
+    </>
+  );
   return (
     <>
-      <div className="asked">
-        <p className="small mute">
-          {nowOrLater(row.saidAt)}, {voice(row, label)} at {timecode(line.seconds)}
-        </p>
-        <button className="link" onClick={close}>
-          Close
-        </button>
-        <blockquote className="words">{statement?.sentence ?? line.text}</blockquote>
-        {row.source !== "sample" && !isUnsure(picked) && <SaidBy row={row} picked={picked} />}
-        {check && !check.sample && (check.stage === "done" || check.stage === "nothing") && <NotThem key={check._id} check={check} />}
-      </div>
       <p className="unseen" role="status">
         {check?.stage === "done" && `${mentionsFound(check.quotes.length)} found`}
       </p>
-      {problem && !busy ? (
-        <div className="state">
-          <p role="alert">{problem}</p>
-          {again}
-        </div>
-      ) : isUnsure(picked) ? (
-        <WhoSaidIt row={row} picked={picked} start={start} />
-      ) : !speaker?.name ? (
-        <div className="state">
-          <h2>Who is {voice(row, label)}?</h2>
-          <p className="mute">The search needs a full name. It will be used for this voice in the whole interview.</p>
-          {rename}
-          {row.source !== "sample" && <RecordedOn row={row} />}
-        </div>
-      ) : check?.stage === "done" ? (
-        <Answer key={check._id} check={check} />
-      ) : check ? (
-        <Progress check={check} retry={check.failure === "person" ? rename : check.stage === "failed" && again} />
-      ) : known || busy ? null : (
-        <div className="state">
-          <button className="btn first" onClick={() => start(picked)}>
-            Check this sentence
-          </button>
-        </div>
+      {check?.stage === "done" && !problem ? (
+        <Comparison key={check._id} mentions={check.quotes} sentence={sentence} saidAt={row.saidAt} sample={check.sample} person={real && <NotThem check={check} />} keys={keys}>
+          {said}
+        </Comparison>
+      ) : (
+        <Recorder years={<NoYears>{check ? headline(check) : busy ? "Looking for earlier words" : "Not checked yet"}</NoYears>} keys={keys}>
+          <Side kind="then" word="Then">
+            <Before {...{ row, picked, check, problem, start, busy: busy || !!known }} />
+          </Side>
+          <Now sentence={sentence} saidAt={row.saidAt} long={sentence.length > 140}>
+            {said}
+          </Now>
+        </Recorder>
       )}
     </>
   );
 }
 
-const SOMEONE_ELSE = "someone else";
+type BeforeProps = Pick<Props, "row" | "busy" | "problem" | "start"> & { picked: Picked; check: Parameters<typeof Progress>[0]["check"] | undefined };
 
-const useVoice = (picked: Picked) => {
-  const setVoice = useMutation(api.listening.lines.setVoice);
-  const { problem, run } = useTask();
-  const say = (label: string, then?: () => void) =>
-    run(async () => {
-      await setVoice({ visitorKey, line: picked.line._id, statement: picked.statement?._id, label: label === SOMEONE_ELSE ? undefined : label });
-      then?.();
-    });
-  return { problem, say };
-};
-
-/** Voices get mixed up, and nobody may be given the words of another person. */
-function SaidBy({ row, picked }: { row: Recording; picked: Picked }) {
-  const { problem, say } = useVoice(picked);
-  return (
-    <label className="said small mute">
-      Said by
-      <select value={labelOf(picked)} onChange={({ currentTarget }) => void say(currentTarget.value)}>
-        {row.speakers.map(({ label }) => (
-          <option key={label} value={label}>
-            {voice(row, label)}
-          </option>
-        ))}
-        <option value={SOMEONE_ELSE}>Someone else</option>
-      </select>
-      <span role="alert">{problem}</span>
-    </label>
+/** What stands in the place of the earlier words until they are found. */
+function Before({ row, picked, check, busy, problem, start }: BeforeProps): ReactNode {
+  const label = labelOf(picked);
+  const speaker = row.speakers.find((one) => one.label === label);
+  const real = row.source !== "sample";
+  const usedUp = useBudget()?.left === 0 && real;
+  const again = !usedUp && (
+    <button className="push main" onClick={() => start(picked)}>
+      Try again
+    </button>
   );
-}
-
-function WhoSaidIt({ row, picked, start }: Pick<Props, "row" | "start"> & { picked: Picked }) {
-  const heard = labelOf(picked);
-  const { problem, say } = useVoice(picked);
-  const likely = picked.statement?.fits;
+  const rename = speaker && real && <NameForm key={label} recording={row._id} speaker={speaker} action="Save and check" then={() => start(picked)} />;
+  if (problem)
+    return (
+      <div className="state">
+        <p role="alert">{problem}</p>
+        {again}
+      </div>
+    );
+  if (isUnsure(picked)) return <WhoSaidIt row={row} picked={picked} start={start} />;
+  if (!speaker?.name)
+    return (
+      <div className="state">
+        <h3>Who is {voice(row, label)}?</h3>
+        <p>The search needs a full name. It will be used for this voice in the whole interview.</p>
+        {rename}
+        {real && <RecordedOn row={row} />}
+      </div>
+    );
+  if (check)
+    return (
+      <>
+        <Progress check={check} retry={check.failure === "person" ? rename : check.stage === "failed" && again} />
+        {real && check.stage === "nothing" && <NotThem check={check} />}
+      </>
+    );
+  if (busy) return null;
   return (
     <div className="state">
-      <h2>Who said this?</h2>
-      <p className="mute">
-        {heard === NOBODY ? "It was too short to recognise the voice." : `It was heard as ${voice(row, heard)}, but the words fit ${voice(row, likely!)} better.`}
-      </p>
-      <div className="acts">
-        {row.speakers
-          .toSorted((a, b) => Number(b.label === likely) - Number(a.label === likely))
-          .map(({ label, name }) => (
-            <button key={label} className="btn" onClick={() => void say(label, () => name && start(picked))}>
-              {voice(row, label)}
-            </button>
-          ))}
-        <button className="btn" onClick={() => void say(SOMEONE_ELSE)}>
-          Someone else
-        </button>
-      </div>
-      <p role="alert">{problem}</p>
-    </div>
-  );
-}
-
-function Answer({ check }: { check: OpenCheck }) {
-  const [picked, pick] = usePicked(check.quotes);
-  return (
-    <>
-      <Then mentions={check.quotes} picked={picked} saidAt={check.saidAt} sample={check.sample} big={false} steps={<Steps picked={picked} pick={pick} count={check.quotes.length} />} />
-      <TimeLine mentions={check.quotes} picked={picked} pick={pick} saidAt={check.saidAt} sentence={check.sentence} from={check.heardIn ?? ""} />
-      <div className="state">
-        <a {...to(`/check/${check._id}`)}>Open on a full page</a>
-      </div>
-    </>
-  );
-}
-
-/** Most interviews play on the day they are checked, but not all of them. */
-function RecordedOn({ row }: { row: Recording }) {
-  const setDate = useMutation(api.listening.recordings.setDate);
-  const { problem, run } = useTask();
-  const id = useId();
-  const change = ({ currentTarget: { value, validity } }: ChangeEvent<HTMLInputElement>) => {
-    if (validity.valid) void run(() => setDate({ visitorKey, recording: row._id, saidAt: dayTyped(value) }));
-  };
-  return (
-    <div className="name">
-      <label htmlFor={id}>
-        Recorded on <span className="mute">(change it for an older interview)</span>
-      </label>
-      <input id={id} type="date" defaultValue={dayToType(row.saidAt)} min="1950-01-01" max={dayToType(Date.now())} required onChange={change} />
-      <p role="alert">{problem}</p>
-    </div>
-  );
-}
-
-type NameProps = { recording: Id<"recordings">; speaker: Recording["speakers"][number]; action: string; then?: () => void };
-
-function NameForm({ recording, speaker, action, then }: NameProps) {
-  const nameSpeaker = useMutation(api.listening.recordings.nameSpeaker);
-  const { busy, problem, run } = useTask();
-  const id = useId();
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const name = String(new FormData(event.currentTarget).get("name"));
-    const panel = event.currentTarget.closest<HTMLElement>(".panel");
-    void run(async () => {
-      await nameSpeaker({ visitorKey, recording, label: speaker.label, name });
-      if (!then) return;
-      then();
-      panel?.focus(); // The form is about to go away with the focus in it.
-    });
-  };
-  return (
-    <form className="name" onSubmit={submit}>
-      <label htmlFor={id}>
-        Voice {speaker.label}
-        {!speaker.name && speaker.suggested && <span className="mute"> (we think this is {speaker.suggested})</span>}
-      </label>
-      <input id={id} name="name" defaultValue={speaker.name ?? speaker.suggested} placeholder="First and last name" required minLength={3} maxLength={80} autoComplete="off" />
-      <button className="btn" disabled={busy}>
-        {action}
+      <p>Not checked yet.</p>
+      <button className="push main" onClick={() => start(picked)}>
+        Check this sentence
       </button>
-      <p role="alert">{problem}</p>
-    </form>
+    </div>
   );
 }

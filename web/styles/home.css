@@ -1,0 +1,91 @@
+/* The first page, one block after another. */
+.hero { display: grid; grid-template-columns: minmax(290px, 27%) minmax(0, 1fr); gap: clamp(28px, 3.2vw, 52px); padding: 20px var(--page) 0; }
+.pitch { display: flex; flex-direction: column; }
+.pitch h1 { margin-top: -0.06em; font-size: var(--t-h1); line-height: 0.95; letter-spacing: -0.045em; }
+.pitch > h1 + p { max-width: 29ch; margin-top: 24px; font-size: 1.25rem; line-height: 1.45; }
+.pitch .small { margin-top: auto; padding-top: 24px; }
+.invented { margin-top: 12px; }
+@media (min-width: 1401px) { .hero .key.main { flex: 2.4; } }
+@media (max-width: 1400px) { .hero .key:not(.main) .kn { font-size: 1rem; } .hero .key:not(.main) .cap { padding: 12px 6px 12px 12px; column-gap: 8px; } }
+
+.band { padding: var(--gap) var(--page); scroll-margin-top: 0; }
+.band > h2 { font-size: var(--t-h2); }
+.band h3 + p { margin-top: 8px; max-width: 52ch; }
+
+.how > ol { display: grid; grid-template-columns: 1.2fr 0.8fr 1fr; gap: 0 clamp(20px, 2.4vw, 36px); margin-top: 32px; }
+.how > ol > li { display: grid; grid-template-rows: subgrid; grid-row: span 3; min-width: 0; }
+.how h3 span { margin-right: 0.2em; font-weight: 400; color: var(--ink-2); }
+.how h3 + p { margin-bottom: 20px; }
+.how .sheet { padding: 14px 24px; }
+.how .lines > li { font-size: 1.125rem; }
+.search .stages li { display: grid; padding: 16px 0; }
+.search .stages li:first-child { border-top: 0; }
+.search .stages li:last-child { border-bottom: 0; }
+.plate { display: flex; flex-direction: column; }
+.stacked { flex: 1; display: grid; }
+.stacked li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 24px 10px 18px; border-left: 10px solid var(--then); }
+.stacked li + li { border-top: 1px solid var(--rule); }
+.stacked li[data-main="true"] { background: var(--then); }
+.stacked li[data-main="true"] .meta { color: var(--ink); }
+.plate .key { flex: none; }
+
+.years { background: var(--paper); }
+.years > h2 + p { margin: 12px 0 28px; font-size: 1.1875rem; color: var(--ink-2); }
+.years li { display: grid; grid-template-columns: clamp(170px, 17vw, 250px) minmax(0, 1fr) 230px; align-items: center; gap: 0 clamp(20px, 3vw, 48px); padding: 18px 0; border-top: 1.5px solid var(--ink); }
+.years li:last-child { border-bottom: 1.5px solid var(--ink); }
+.years .year { font-size: clamp(3.5rem, 1rem + 4.4vw, 5.25rem); line-height: 0.8; letter-spacing: -0.06em; color: var(--then-ink); }
+.years li:last-child .year { color: var(--now-ink); }
+.years blockquote { font-size: clamp(1.5rem, 0.7rem + 1.8vw, 2.25rem); line-height: 1.14; letter-spacing: -0.014em; }
+.years li p > * { display: block; }
+
+.start { display: grid; grid-template-columns: 1fr 1fr; gap: 30px clamp(20px, 2.4vw, 36px); }
+.start > :is(h2, .recent) { grid-column: 1 / -1; }
+.start > section { display: flex; flex-direction: column; min-width: 0; }
+.start h3 + p { margin-bottom: 20px; }
+.start .small { margin-top: 14px; }
+.ways { flex: 1; }
+.ways li { flex: 1; display: grid; grid-template-columns: minmax(170px, 34%) 1fr; align-items: center; gap: 24px; }
+.ways li + li { border-top: 1.5px solid var(--ink); }
+.ways .key { height: 100%; min-height: 96px; }
+.ways p { padding-right: 24px; line-height: 1.4; }
+.blank { flex: 1; padding: 22px 28px 26px; border-radius: var(--r); background: var(--now); color: var(--on-well); }
+.blank .field { color: var(--ink); }
+.blank :focus-visible { outline-color: var(--on-well); }
+.recent h3 { margin-bottom: 14px; }
+.recent a { display: grid; grid-template-columns: 64px minmax(0, 180px) minmax(0, 1fr) max-content; align-items: baseline; gap: 4px 16px; padding: 12px 24px; text-decoration: none; }
+.recent li + li { border-top: 1px solid var(--rule); }
+.recent :is(b, .words) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.know { display: grid; grid-template-columns: 1.35fr 1fr 1fr 1fr 1fr; gap: 0 28px; background: var(--paper); }
+.know > div + div { padding-top: 14px; border-top: 1.5px solid var(--ink); }
+.know h2 { font-size: 2rem; }
+.know h2 + p { margin-top: 10px; }
+.know h3 { font-size: 1.1875rem; }
+.know h3 + p { font-size: 1rem; }
+
+@media (hover: hover) { .recent a:hover { background: var(--paper-2); } }
+@media (max-width: 899px) {
+  .hero { display: flex; flex-direction: column; gap: 24px; padding-top: 6px; }
+  .pitch h1 { font-size: 2.5rem; }
+  .pitch > h1 + p { max-width: none; margin-top: 14px; font-size: 1.125rem; }
+  .pitch .small { margin: 0; padding-top: 14px; }
+  /* The big key comes first here. The other ways in are one tap away on the bar. */
+  .hero .recorder { display: flex; flex-direction: column; }
+  .hero .bank { order: -1; }
+  .hero .key:not(.main) { display: none; }
+  .how > ol, .start, .know { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+  .how > ol > li { display: block; }
+  .how .sheet { padding: 10px 16px; }
+  .stacked li { padding-block: 14px; }
+  .years li { grid-template-columns: 1fr auto; gap: 12px 16px; padding: 16px 0; }
+  .years .year { font-size: 3.5rem; }
+  .years blockquote { grid-area: 2 / 1 / 3 / 3; }
+  .years li p { text-align: right; }
+  .years li .meta { display: none; }
+  .ways li { grid-template-columns: 150px 1fr; gap: 16px; }
+  .ways p { padding-right: 12px; }
+  .blank { padding: 16px 16px 20px; }
+  .recent a { grid-template-columns: auto minmax(0, 1fr) max-content; padding: 12px 16px; }
+  .recent .words { grid-column: 1 / -1; grid-row: 2; }
+  .know { gap: 22px; }
+}

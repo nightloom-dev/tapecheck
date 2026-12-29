@@ -6,7 +6,7 @@ async function ask(page: Page, name: string, sentence = "Trams should be free.")
   await expect(page.locator("form").getByText("Real checks left today: 2")).toBeVisible();
   await page.getByLabel("Who said it").fill(name);
   await page.getByLabel("What they said").fill(sentence);
-  await page.getByRole("button", { name: "Check the tape" }).click();
+  await page.getByRole("button", { name: "Check the sentence" }).click();
   await page.waitForURL("**/check/**");
 }
 
@@ -22,25 +22,31 @@ test("a typed sentence gets the earlier words next to it", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Then 11 Feb 2022" })).toBeVisible();
   const then = page.locator(".then:not([hidden])");
   await expect(then.getByText("A small fare is fair.").first()).toBeVisible();
-  await expect(then.getByText("Host Host Person")).toBeVisible();
+  await expect(then.getByText("host Host Person")).toBeVisible();
   // The original is looked up when somebody wants to hear it.
-  await expect(then.getByRole("button", { name: "Listen at 1:00" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Listen at 1:00" })).toBeVisible();
   await expect(then.getByRole("link", { name: "Episode fares-2022" })).toHaveAttribute("href", "https://archive.test/fares-2022?at=60");
 
-  // The steps and the rows move the same choice, also from the keyboard.
-  await page.getByRole("button", { name: "Previous mention" }).press("Enter");
+  // The dates and the dots on the years move the same choice, the dates also from the keyboard.
+  const [first, second] = [page.getByRole("radio").first(), page.getByRole("radio").nth(1)];
+  await expect(page.getByRole("heading", { name: "2 earlier mentions" })).toBeVisible();
+  await second.press("ArrowUp");
   await expect(page.getByRole("heading", { name: "Then 4 May 2019" })).toBeVisible();
-  await expect(page.getByRole("radio").first()).toBeChecked();
-  await page.getByRole("radio").first().press("ArrowDown");
+  await expect(first).toBeChecked();
+  await expect(first).toBeFocused();
+  await first.press("ArrowDown");
   await expect(page.getByRole("heading", { name: "Then 11 Feb 2022" })).toBeVisible();
-  await page.getByRole("button", { name: "Previous mention" }).focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByText("1 of 2")).toBeVisible();
-  // At the end the button keeps the focus and does nothing.
-  await page.keyboard.press("Enter");
-  await expect(page.getByText("1 of 2")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Previous mention" })).toBeFocused();
+  await page.getByTitle("4 May 2019").click();
+  await expect(first).toBeChecked();
   await looksRight(page);
+
+  // The lines around the quote open under it and close again.
+  const around = page.getByRole("button", { name: "Read around it" });
+  await around.click();
+  await expect(page.getByRole("region", { name: "The lines around it" })).toContainText("4 May 2019. Machine transcript, may contain errors.");
+  await looksRight(page);
+  await around.click();
+  await expect(page.getByRole("region", { name: "The lines around it" })).toBeHidden();
 
   await page.getByRole("link", { name: "New check" }).click();
   await expect(page.getByLabel("Who said it")).toBeInViewport();
@@ -74,7 +80,7 @@ test("the original plays on the page, from the moment of the quote", async ({ pa
   await expect.poll(() => player.evaluate((audio: HTMLAudioElement) => audio.currentTime)).toBeGreaterThanOrEqual(60);
   await looksRight(page);
   // Another mention stops the sound.
-  await page.getByRole("button", { name: "Previous mention" }).click();
+  await page.getByRole("radio").first().press("Space");
   await expect(player).toHaveCount(0);
 });
 
@@ -91,9 +97,9 @@ test("words from an old interview keep their own date", async ({ page }) => {
   await page.getByLabel("Who said it").fill("Alex Rowe");
   await page.getByLabel("What they said").fill("Trams should be free.");
   await page.getByLabel("When").fill("2024-05-20");
-  await page.getByRole("button", { name: "Check the tape" }).click();
+  await page.getByRole("button", { name: "Check the sentence" }).click();
   await expect(page.getByRole("heading", { name: "Later 20 May 2024" })).toBeVisible();
-  await expect(page.locator(".then:not([hidden])").getByText("2 years 3 months earlier")).toBeVisible();
+  await expect(page.getByText("2 years 3 months earlier")).toBeVisible();
 });
 
 test("the visitor picks one of several people with the same name", async ({ page }) => {
@@ -125,12 +131,13 @@ test("a check belongs to the browser that made it", async ({ page, browser }) =>
   await expect(stranger.getByRole("heading", { name: "Nothing to show" })).toBeVisible();
   await expect(stranger.getByText("Trams should be free.")).toBeHidden();
   await stranger.getByRole("link", { name: "Start a new check" }).click();
-  await expect(stranger.getByRole("heading", { name: "Check one sentence" })).toBeVisible();
+  await expect(stranger.getByRole("heading", { name: "You remember a sentence" })).toBeVisible();
   await stranger.close();
 });
 
 for (const [device, viewport] of [["a computer", { width: 1280, height: 800 }], ["a phone", { width: 390, height: 844 }]] as const) {
   test(`the sample works from start to finish on ${device}`, async ({ page }) => {
+    test.setTimeout(60_000); // The interview plays twice, and axe reads five screens.
     await page.setViewportSize(viewport);
     await page.goto("/");
     await looksRight(page);
@@ -138,25 +145,35 @@ for (const [device, viewport] of [["a computer", { width: 1280, height: 800 }], 
     await expect(page.getByLabel("Who said it")).not.toBeInViewport();
     await page.getByRole("banner").getByRole("link", { name: "Start a check" }).click();
     await expect(page.getByRole("heading", { name: "Start a check" })).toBeInViewport();
-    await page.getByRole("button", { name: "Try the sample" }).click();
+    await page.getByRole("button", { name: "Play the sample" }).click();
     await page.getByRole("button", { name: /^Check: .*they make it better/ }).click();
     const panel = page.getByRole("complementary", { name: "Check" });
     await expect(panel.getByRole("heading", { name: /^Then/ })).toBeVisible();
-    await expect(panel.locator(".then:not([hidden])").getByText("Invented show, nothing to play.")).toBeVisible();
+    // Nobody can listen to an invented show.
+    await expect(panel.getByRole("button", { name: /^Listen at/ })).toHaveCount(0);
+    await expect(page.getByText("Sample: invented people and shows")).toBeVisible();
     await looksRight(page);
 
-    // Escape goes back to the sentence, and the answer is still there.
-    await page.keyboard.press("Escape");
+    // Both ways out lead to the sentence, and the answer is still there.
     const found = page.getByRole("button", { name: /^Found: .*they make it better/ });
+    await page.keyboard.press("Escape");
     await expect(found).toBeFocused();
+    await expect(found).toBeInViewport();
     await found.press("Enter");
-    await panel.getByRole("link", { name: "Open on a full page" }).click();
-    await expect(page.getByText("Sample: invented people and shows")).toBeVisible();
-    await expect(page.getByRole("heading", { name: /^Now/ })).toBeVisible();
+    // On a phone the answer takes the place of the interview.
+    await expect(page.getByRole("list", { name: "Interview" })).toBeVisible({ visible: viewport.width > 900 });
+    await expect(panel.getByRole("heading", { name: /^Then/ })).toBeInViewport();
+    await panel.getByRole("button", { name: "Close" }).click();
+    await expect(found).toBeFocused();
     await looksRight(page);
+
+    // One key checks the next sentence, so nobody has to look for it.
+    await panel.getByRole("button", { name: /^Check the ne/ }).click();
+    await expect(panel.getByRole("heading", { name: "4 earlier mentions" })).toBeHidden();
+    await expect(panel.getByRole("heading", { name: /^(Then|Nothing earlier found)/ }).last()).toBeVisible();
+    await page.keyboard.press("Escape");
 
     // The next time it plays from the start, and what was found before is gone.
-    await page.goBack();
     await page.getByRole("button", { name: "Play again" }).click();
     await expect(page.getByText("Replaying a sample interview.")).toBeVisible();
     await expect(found).toBeHidden();

@@ -1,9 +1,11 @@
 import { useMutation, useQuery } from "convex/react";
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { timecode } from "../../core/dates";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { useLive } from "../audio/recorder";
+import { Icon } from "../parts/icons";
 import { Panel } from "../parts/Panel";
 import { explain } from "../parts/messages";
 import { checkOf, isUnsure, labelOf, nameOf, type Picked, type Recording } from "../parts/recording";
@@ -12,6 +14,9 @@ import { Transcript } from "../parts/Transcript";
 import { useTask } from "../parts/useTask";
 import { to } from "../router";
 import { visitorKey } from "../visitor";
+
+/** One column, as in screens.css. */
+const NARROW = "(max-width: 899px)";
 
 const find = (row: Recording, id: string): Picked | null => {
   const statement = row.statements.find((one) => one._id === id) ?? row.statements.find((one) => one.line === id);
@@ -41,10 +46,15 @@ function Interview({ row }: { row: Recording }) {
     if (next && !isUnsure(next) && nameOf(row, labelOf(next)) && !checkOf(row, next)) void start(next);
     else reset();
   };
+  // On a phone the interview is out of sight while an answer is open, and only comes back when it is closed.
   const close = () => {
-    document.querySelector<HTMLElement>('.lines [aria-pressed="true"]')?.focus();
-    pick(null);
+    const from = document.querySelector<HTMLElement>('.lines [aria-pressed="true"]');
+    flushSync(() => pick(null));
+    from?.focus();
   };
+  useEffect(() => {
+    if (picked && matchMedia(NARROW).matches) scrollTo({ top: 0, behavior: "instant" });
+  }, [pickedId, !picked]);
   useEffect(() => {
     if (!picked) return;
     const leave = (event: KeyboardEvent) => event.key === "Escape" && close();
@@ -56,21 +66,27 @@ function Interview({ row }: { row: Recording }) {
   return (
     <>
       <Top title={row.title} sample={row.source === "sample"}>
-        <a className="btn" {...to("/#start")}>
-          New check
-        </a>
+        <a {...to("/#start")}>New check</a>
       </Top>
-      <main>
-        <div className="title">
-          <h1>{row.title}</h1>
-          {row.source === "sample" ? <Replay finished={row.finished} close={() => pick(null)} /> : <Status row={row} live={here} />}
+      <main className="desk" data-picked={!!picked}>
+        <div className="papers">
+          <header className="clip">
+            <h1>{row.title}</h1>
+            {row.source === "sample" ? <Replay finished={row.finished} close={() => pick(null)} /> : <Status row={row} live={here} />}
+            {picked && (
+              <button className="push back" onClick={close}>
+                <Icon name="back" />
+                Back to the interview
+              </button>
+            )}
+          </header>
+          <div className="sheet">
+            <Transcript row={row} picked={picked} pick={pick} speaking={here?.speaking ?? null} />
+          </div>
         </div>
-        <div className="listen" data-picked={!!picked}>
-          <Transcript row={row} picked={picked} pick={pick} speaking={here?.speaking ?? null} />
-          <Panel row={row} picked={picked} busy={busy} problem={problem} start={start} close={close} />
-        </div>
+        <Panel row={row} picked={picked} live={!!here || !row.finished} busy={busy} problem={problem} start={start} pick={pick} close={close} />
         {newest && (
-          <button className="btn newest" onClick={newest}>
+          <button className="push newest" onClick={newest}>
             Newest words
           </button>
         )}
@@ -88,15 +104,16 @@ function Replay({ finished, close }: { finished: boolean; close: () => void }) {
     close();
   };
   return (
-    <div className="acts">
-      <p className="mute">{finished ? "Pick a marked sentence to see what the same person said before." : "Replaying a sample interview."}</p>
+    <>
+      <p>{finished ? "Pick a yellow sentence to see what the same person said before." : "Replaying a sample interview."}</p>
       {finished && (
-        <button className="btn" onClick={() => run(again)} disabled={busy}>
+        <button className="push" onClick={() => run(again)} disabled={busy}>
+          <Icon name="play" />
           Play again
         </button>
       )}
       <p role="alert">{problem}</p>
-    </div>
+    </>
   );
 }
 
@@ -110,18 +127,18 @@ function Status({ row, live }: { row: Recording; live: ReturnType<typeof useLive
   }, [running]);
   if (running)
     return (
-      <div className="acts">
-        <p role="status">
-          <b>{live.state === "live" ? "Listening" : "Connecting"}</b>
+      <>
+        <p>
+          <span role="status">{live.state === "live" ? "Listening" : "Connecting"}</span> <time>{timecode((now - row.startedAt) / 1000)}</time>
         </p>
-        <span className="clock">{timecode((now - row.startedAt) / 1000)}</span>
-        <button className="btn" onClick={live.stop}>
+        <button className="push" onClick={live.stop}>
+          <Icon name="stop" />
           Stop
         </button>
-      </div>
+      </>
     );
   if (live?.state === "failed") return <p role="alert">Transcription stopped. {live.error ? `${explain(live.error)} ` : ""}Everything heard so far is below and can be checked.</p>;
-  return <p className="mute">{row.finished ? "Finished. Every sentence can still be checked." : "Not listening in this tab. Sentences heard so far can be checked."}</p>;
+  return <p>{row.finished ? "Finished. Every sentence can still be checked." : "Not listening in this tab. Sentences heard so far can be checked."}</p>;
 }
 
 /** Keeps the newest words in view while the reader is at the end. Once they scroll up, returns the way back down. */

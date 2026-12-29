@@ -1,49 +1,49 @@
-/* Every colour, size and duration of the app. */
+/* Every colour, size and duration of the app. Flat printed fields, two inks per picture, serif for a person speaking. */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  /* neutrals, all tinted towards the accent's hue */
-  --lane: oklch(0.152 0.007 350);     /* time line and fields, the deepest plane */
-  --bg: oklch(0.18 0.008 350);        /* page */
-  --head: oklch(0.21 0.009 350);      /* side panel, ruler */
-  --raise: oklch(0.25 0.011 350);     /* picked row, hover */
-  --line: oklch(0.29 0.011 350);      /* hairline */
-  --line-2: oklch(0.42 0.013 350);    /* ruler ticks, middle line */
-  --edge: oklch(0.56 0.014 350);      /* control borders, 3:1 or more */
-  --ink-3: oklch(0.7 0.012 350);      /* labels, quiet marks */
-  --ink-2: oklch(0.79 0.01 350);      /* secondary text */
-  --ink: oklch(0.945 0.006 350);      /* text, today, main button */
+  --desk: oklch(0.845 0.042 222);
+  --desk-2: oklch(0.79 0.047 226);
+  --paper: oklch(0.985 0.006 95);
+  --paper-2: oklch(0.945 0.012 90);
+  --rule: oklch(0.86 0.014 85);
 
-  /* the only accent: the mention (or sentence) you picked. Nothing else. */
-  --pick-c: oklch(0.79 0.13 352);
+  --well: oklch(0.255 0.03 250);
+  --well-2: oklch(0.36 0.032 246);
+  --on-well: oklch(0.97 0.008 90);
+  --on-well-2: oklch(0.82 0.025 228);
 
-  /* two families, two weights */
-  --ui: "Sofia Sans Variable", "Helvetica Neue", Arial, sans-serif;
-  --words: "Spectral", Georgia, serif;
-  --regular: 400;
-  --strong: 600;
+  --ink: oklch(0.255 0.03 250);
+  --ink-2: oklch(0.43 0.03 246);
 
-  /* six sizes with their line heights, the largest for the first line of the first screen */
-  --t13: 13px; --l13: 16px;
-  --t16: 16px; --l16: 24px;
-  --t20: 20px; --l20: 28px;
-  --t28: 28px; --l28: 36px;
-  --t40: 40px; --l40: 48px;
-  --t64: 64px; --l64: 68px;
+  /* Then and Now also differ by word, year, place and picture */
+  --then: oklch(0.835 0.05 84);
+  --then-ink: oklch(0.42 0.06 66);
+  --then-wash: oklch(0.94 0.025 85);
+  --now: oklch(0.455 0.105 247);
+  --now-ink: oklch(0.42 0.11 250);
+  --now-wash: oklch(0.905 0.035 235);
 
-  /* spacing */
-  --s4: 4px; --s8: 8px; --s16: 16px; --s24: 24px; --s40: 40px; --s64: 64px; --s96: 96px;
+  /* one lively thing per view */
+  --key: oklch(0.86 0.16 92);
+  --key-2: oklch(0.81 0.158 88);
+  --mark: oklch(0.915 0.125 97);
 
-  /* one page: a gutter at the sides and a line down the middle that every screen keeps */
-  --gutter: 24px;
-  --widest: 1760px;
-  --control: 40px;
+  --sans: "Radio Canada Big Variable", system-ui, sans-serif;
+  --voice: "Source Serif 4 Variable", Georgia, serif;
 
-  --ease: cubic-bezier(0.23, 1, 0.32, 1);
-  --fast: 140ms;
-  --slow: 280ms;
-}
+  --t-meta: 0.9375rem;
+  --t-body: 1.0625rem;
+  --t-line: 1.25rem;
+  --t-said: 1.8125rem;
+  --t-h1: clamp(2.5rem, 0.9rem + 3.6vw, 4.5rem);
+  --t-h2: clamp(2rem, 1.1rem + 2.4vw, 3.25rem);
+  --t-year: clamp(4.5rem, 0.6rem + 6.4vw, 7rem);
 
-@media (max-width: 899px) {
-  :root { --t64: 40px; --l64: 44px; --t40: 28px; --l40: 36px; --s64: 40px; --s96: 64px; --gutter: 16px; --control: 44px; }
+  --page: clamp(16px, 2.4vw, 40px);
+  --gap: clamp(64px, 7vw, 104px);
+  --r: 6px;
+
+  --out: cubic-bezier(0.23, 1, 0.32, 1);
+  --move: cubic-bezier(0.77, 0, 0.175, 1);
 }
