@@ -18,15 +18,9 @@ const LONGEST_LINE = 4000;
 const READ_EVERY = 8_000;
 const FIRST_READ = 4_000;
 
-/** The sample is an interview played fast. */
+/** The sample is an interview played fast. Its marks are ready, so nothing waits for more lines and no limit is needed. */
 const SAMPLE_LINE_EVERY = 900;
-const SAMPLE_FIRST_READ = 3_000;
-const SAMPLE_READ_EVERY = 1_000;
 
-const waitToRead = ({ source }: Doc<"recordings">, { readThrough }: Doc<"readings">) => {
-  const [first, next] = source === "sample" ? [SAMPLE_FIRST_READ, SAMPLE_READ_EVERY] : [FIRST_READ, READ_EVERY];
-  return readThrough < 0 ? first : next;
-};
 /** Longer than any reading takes. After that it was lost, for example in a restart, and the next line asks again. */
 const LOST_AFTER = 5 * 60_000;
 const isRead = ({ askedAt }: Doc<"readings">) => askedAt !== undefined && Date.now() - askedAt < LOST_AFTER;
@@ -44,8 +38,10 @@ const readingOf = (ctx: QueryCtx, id: Id<"recordings">) =>
     .unique();
 
 async function readSoon(ctx: MutationCtx, row: Doc<"recordings">, reading: Doc<"readings">) {
-  const allowed = await mayRead(ctx, reading, row.source === "sample");
-  if (allowed) await ctx.scheduler.runAfter(waitToRead(row, reading), internal.listening.marking.markRecording, { recording: reading.recording });
+  const sample = row.source === "sample";
+  const allowed = sample || (await mayRead(ctx, reading));
+  const wait = sample ? 0 : reading.readThrough < 0 ? FIRST_READ : READ_EVERY;
+  if (allowed) await ctx.scheduler.runAfter(wait, internal.listening.marking.markRecording, { recording: row._id, sample });
   await ctx.db.patch("readings", reading._id, { askedAt: allowed ? Date.now() : undefined });
 }
 
@@ -129,11 +125,13 @@ export const takeUnread = internalQuery({
 const found = v.object({ line: v.id("lines"), heard: v.string(), sentence: v.string(), topic: v.string(), voice: v.string() });
 
 export const saveMarks = internalMutation({
-  args: { recording, readThrough: v.number(), statements: v.array(found), names: v.array(v.object({ label: v.string(), name: v.string() })) },
+  args: { recording, last: v.id("lines"), statements: v.array(found), names: v.array(v.object({ label: v.string(), name: v.string() })) },
   handler: async (ctx, args) => {
     const row = await ctx.db.get("recordings", args.recording);
     const reading = await readingOf(ctx, args.recording);
-    if (!row || !reading) return;
+    const last = await ctx.db.get("lines", args.last);
+    // The sample may have started again while its last lines were read.
+    if (!row || !reading || !last || last.order <= reading.readThrough) return;
     const checks = await ctx.db
       .query("checks")
       .withIndex("by_recording", (q) => q.eq("recording", row._id))
@@ -159,9 +157,9 @@ export const saveMarks = internalMutation({
 
     const next = await ctx.db
       .query("lines")
-      .withIndex("by_recording_and_order", (q) => q.eq("recording", row._id).gt("order", args.readThrough))
+      .withIndex("by_recording_and_order", (q) => q.eq("recording", row._id).gt("order", last.order))
       .first();
-    await ctx.db.patch("readings", reading._id, { readThrough: args.readThrough, askedAt: undefined });
-    if (next) await readSoon(ctx, row, { ...reading, readThrough: args.readThrough });
+    await ctx.db.patch("readings", reading._id, { readThrough: last.order, askedAt: undefined });
+    if (next) await readSoon(ctx, row, { ...reading, readThrough: last.order });
   },
 });

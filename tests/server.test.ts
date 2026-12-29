@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import actionCache from "@convex-dev/action-cache/test";
 import rateLimiter from "@convex-dev/rate-limiter/test";
 import workflow from "@convex-dev/workflow/test";
 import { convexTest, type TestConvex } from "convex-test";
@@ -40,6 +41,7 @@ beforeEach(() => {
   t = convexTest({ schema, modules, transactionLimits: true });
   workflow.register(t);
   rateLimiter.register(t);
+  actionCache.register(t);
 });
 
 afterEach(() => {
@@ -258,7 +260,7 @@ describe("Claude's readings", () => {
         const id = await ctx.db.insert("readings", { recording, readThrough: -1, network });
         const reading = (await ctx.db.get("readings", id))!;
         let allowed = 0;
-        for (let time = 0; time < times; time++) if (await mayRead(ctx, reading, false)) allowed += 1;
+        for (let time = 0; time < times; time++) if (await mayRead(ctx, reading)) allowed += 1;
         return allowed;
       });
     expect([await read("one", 170), await read("one", 170), await read("one", 170)]).toEqual([160, 160, 80]);
@@ -384,7 +386,7 @@ describe("listening", () => {
     const line = (await page(recording)).lines[1]!._id;
     await t.mutation(api.listening.lines.setVoice, { visitorKey: ANNA, line });
     // Claude was shown the old label.
-    const marks = { recording, readThrough: 1, names: [], statements: [{ line, heard: "A", voice: "B", sentence: "No, everybody should pay for the tram.", topic: "fares" }] };
+    const marks = { recording, last: line, names: [], statements: [{ line, heard: "A", voice: "B", sentence: "No, everybody should pay for the tram.", topic: "fares" }] };
     await t.mutation(internal.listening.lines.saveMarks, marks);
     const { lines, statements } = await page(recording);
     expect(lines[1]!.label).toBe("Z");
@@ -506,18 +508,54 @@ describe("listening", () => {
   });
 });
 
-test("the sample runs through every step without archive credits", async () => {
-  const startSample = () => t.mutation(api.listening.recordings.startSample, { visitorKey: ANNA });
-  const recording = await startSample();
-  await settle();
-  expect(await startSample()).toBe(recording);
-  const { statements, lines, finished } = await t.query(api.listening.recordings.open, { visitorKey: ANNA, recording });
-  expect({ lines: lines.length, finished }).toEqual({ lines: 10, finished: true });
-  const check = await t.mutation(api.checks.checks.checkLine, { visitorKey: ANNA, line: statements[0]!.line, statement: statements[0]!._id });
-  await settle();
-  const { stage, sample, quotes } = await open(check);
-  expect({ stage, sample }).toEqual({ stage: "done", sample: true });
-  expect(quotes.map((quote) => quote.show)).toContain("Second Shift");
-  expect(calls).toEqual([]);
-  expect(await credits()).toBeNull();
+describe("the sample", () => {
+  const startSample = (visitorKey = ANNA) => t.mutation(api.listening.recordings.startSample, { visitorKey });
+  const page = (recording: Id<"recordings">, visitorKey = ANNA) => t.query(api.listening.recordings.open, { visitorKey, recording });
+  const checkFirst = async (recording: Id<"recordings">, visitorKey = ANNA) => {
+    const [marked] = (await page(recording, visitorKey)).statements;
+    return t.mutation(api.checks.checks.checkLine, { visitorKey, line: marked!.line, statement: marked!._id });
+  };
+
+  test("runs through every step without archive credits, and asks Claude once for everybody", async () => {
+    let asked = 0;
+    breaks = (path) => (path === "/v1/messages" && asked++, null);
+    const run = async (visitorKey: string) => {
+      const recording = await startSample(visitorKey);
+      await settle();
+      const { statements, lines, finished } = await page(recording, visitorKey);
+      expect({ lines: lines.length, finished }).toEqual({ lines: 10, finished: true });
+      const check = await checkFirst(recording, visitorKey);
+      await settle();
+      const { stage, sample, quotes } = await open(check, visitorKey);
+      expect({ stage, sample }).toEqual({ stage: "done", sample: true });
+      expect(quotes.map((quote) => quote.show)).toContain("Second Shift");
+      return statements.map((one) => one.sentence);
+    };
+    const marked = await run(ANNA);
+    expect(marked).toHaveLength(new Set(marked).size);
+    // Two halves of the interview and one answer.
+    expect(asked).toBe(3);
+    breaks = (path) => (path === "/v1/messages" ? 500 : null);
+    expect(await run(BEN)).toEqual(marked);
+    expect(calls).toEqual([]);
+    expect(await credits()).toBeNull();
+  });
+
+  test("plays again from the start, also when a check still runs", async () => {
+    const recording = await startSample();
+    expect(await startSample()).toBe(recording);
+    await settle();
+    const { statements } = await page(recording);
+    const check = await checkFirst(recording);
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(await startSample()).toBe(recording);
+    expect(await page(recording)).toMatchObject({ lines: [], statements: [], checks: [], finished: false });
+    await settle();
+    await expect(open(check)).rejects.toThrow();
+    const again = await page(recording);
+    expect(again).toMatchObject({ finished: true, checks: [] });
+    expect(again.lines).toHaveLength(10);
+    expect(again.statements.map((one) => one.sentence)).toEqual(statements.map((one) => one.sentence));
+  });
 });

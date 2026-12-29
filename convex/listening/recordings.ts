@@ -29,7 +29,7 @@ export const start = mutation({
 });
 
 /** The invented interview. Its words are ready and arrive one by one, everything after that is done as for a real recording.
- *  A visitor has one sample at a time and comes back to it. */
+ *  A visitor has one sample at a time. Asking for it again plays it from the start, unless it is still playing. */
 export const startSample = mutation({
   args: { visitorKey },
   returns: recording,
@@ -41,18 +41,24 @@ export const startSample = mutation({
       .order("desc")
       .take(20);
     const open = recent.find((row) => row.source === "sample" && row.expiresAt > Date.now() + HOUR);
-    if (open) return open._id;
+    if (open && !open.finished) return open._id;
     await takeTurn(ctx, "sampleCheck", visitor);
     const { title, show, speakers } = SAMPLE_INTERVIEW;
-    const id = await ctx.db.insert("recordings", {
-      visitor,
-      title: `${title}, ${show}`,
-      source: "sample",
-      speakers: speakers.map((speaker) => ({ ...speaker })),
-      finished: false,
-      expiresAt: Date.now() + KEPT_FOR,
-    });
-    await ctx.db.insert("readings", { recording: id, readThrough: -1, network: await networkNow(ctx) });
+    if (open) {
+      await ctx.runMutation(internal.crons.emptySample, { recording: open._id });
+      await ctx.db.patch("recordings", open._id, { finished: false });
+    }
+    const id =
+      open?._id ??
+      (await ctx.db.insert("recordings", {
+        visitor,
+        title: `${title}, ${show}`,
+        source: "sample",
+        speakers: speakers.map((speaker) => ({ ...speaker })),
+        finished: false,
+        expiresAt: Date.now() + KEPT_FOR,
+      }));
+    await ctx.db.insert("readings", { recording: id, readThrough: -1 });
     await ctx.scheduler.runAfter(0, internal.listening.lines.replay, { recording: id, order: 0 });
     return id;
   },

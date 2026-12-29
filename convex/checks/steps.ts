@@ -1,13 +1,15 @@
+import { ActionCache } from "@convex-dev/action-cache";
 import { v } from "convex/values";
 import { isSpokenBy, quoteFrom } from "../../core/quotes";
 import { SAMPLE_EXCERPTS, SAMPLE_PEOPLE } from "../../core/sample";
-import { internal } from "../_generated/api";
+import { components, internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { type ActionCtx, internalAction } from "../_generated/server";
 import { ArchiveRefused } from "../archive/firecrawl";
 import { findExcerpts, findOriginal, findPeople, type Pay } from "../archive/particle";
 import { chooseEarlier } from "../reading/earlier";
 import { describeTopic } from "../reading/statements";
+import { line } from "../schema";
 
 /** A handful to compare. More would replace listening to the episodes. */
 const MOST_QUOTES = 6;
@@ -64,21 +66,37 @@ export const searchTape = internalAction({
   handler: (ctx, { check }) =>
     unlessRefused(ctx, async () => {
       const row = await readCheck(ctx, check);
-      const person = row.person!;
-      const topic = row.topic ?? (await describeTopic(person.name, row.sentence));
-      if (!row.topic) await ctx.runMutation(internal.checks.records.setTopic, { check, topic });
-      const excerpts = row.sample ? SAMPLE_EXCERPTS : await findExcerpts(check, person, topic, row.saidAt, payFor(ctx, check));
+      const excerpts = row.sample ? SAMPLE_EXCERPTS : await search(ctx, row);
       await ctx.runMutation(internal.checks.records.saveExcerpts, { check, excerpts });
       return excerpts.length ? "found" : "nothing";
     }),
 });
 
+async function search(ctx: ActionCtx, { _id: check, person, sentence, topic: known, saidAt }: Doc<"checks">) {
+  const topic = known ?? (await describeTopic(person!.name, sentence));
+  if (!known) await ctx.runMutation(internal.checks.records.setTopic, { check, topic });
+  return findExcerpts(check, person!, topic, saidAt, payFor(ctx, check));
+}
+
+type Earlier = Awaited<ReturnType<typeof chooseEarlier>>;
+
+/** The sample's sentences and its archive are always the same, so Claude answers each sentence once. An answer of the real
+ *  archive belongs to the visitor who asked and is never kept for another one. */
+const sampleAnswers = new ActionCache(components.actionCache, { action: internal.checks.steps.readSample });
+
+export const readSample = internalAction({
+  args: { person: v.string(), sentence: v.string(), tapes: v.array(v.object({ publishedAt: v.number(), lines: v.array(line) })) },
+  handler: (_, { person, sentence, tapes }): Promise<Earlier> => chooseEarlier(person, sentence, tapes),
+});
+
 export const readTape = internalAction({
   args,
   handler: async (ctx, { check }): Promise<"found" | "nothing"> => {
-    const { person, sentence } = await readCheck(ctx, check);
+    const { person, sentence, sample } = await readCheck(ctx, check);
     const excerpts = await ctx.runQuery(internal.checks.records.excerpts, { check });
-    const { mentions, main } = await chooseEarlier(person!.name, sentence, excerpts);
+    const { mentions, main }: Earlier = sample
+      ? await sampleAnswers.fetch(ctx, { person: person!.name, sentence, tapes: excerpts.map(({ publishedAt, lines }) => ({ publishedAt, lines })) })
+      : await chooseEarlier(person!.name, sentence, excerpts);
     const quotes = mentions.flatMap(({ excerpt: number, first, last }) => {
       const excerpt = excerpts[number];
       const quote = excerpt && quoteFrom(excerpt.lines, first, last);

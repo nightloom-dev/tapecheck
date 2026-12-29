@@ -29,7 +29,7 @@ People who listen to long interviews, journalists, and hosts preparing for a gue
    from the moment of the quote.
 6. **Type instead of listening.** A name, a sentence and the day it was said.
 7. **Try the sample.** An invented interview with invented people is replayed line by line, runs through the same steps and
-   says so.
+   says so. It plays from the start every time it is opened from the first screen, and on "Play again".
 8. **See what is left.** Real checks run on a small shared budget. The page says how many are left today, and when there are
    none, when there will be more.
 
@@ -44,7 +44,7 @@ People who listen to long interviews, journalists, and hosts preparing for a gue
 | AC-5 | One visitor cannot read another visitor's recordings or checks. |
 | AC-6 | Archive text and transcripts are erased 24 hours after they were made, and a check goes together with its interview. |
 | AC-7 | The day's archive spending cannot pass its limit or what the account has, also when many checks start at once. |
-| AC-8 | The sample works from start to finish without archive credits. |
+| AC-8 | The sample works from start to finish without archive credits, and also when Claude does not answer, once its sentences have been read. |
 | AC-9 | Everything works at 390 px wide, with a keyboard, and passes axe. |
 | AC-10 | No screen calls a transcript exact, and no screen judges the speaker. |
 | AC-11 | What one visitor, one network, one recording and one day can spend on Claude, on transcription and on the archive has a limit. |

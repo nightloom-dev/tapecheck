@@ -20,12 +20,11 @@ const limiter = new RateLimiter(components.rateLimiter, {
   tokenNetwork: { kind: "fixed window", rate: 14, period: DAY },
   readingsNetwork: { kind: "fixed window", rate: 400, period: DAY },
   // These protect the accounts behind the service.
-  allSampleChecks: { kind: "fixed window", rate: 400, period: DAY },
+  // Claude answers each sentence of the sample once, so its checks cost next to nothing.
+  allSampleChecks: { kind: "fixed window", rate: 2000, period: DAY },
   allRecordings: { kind: "fixed window", rate: 40, period: DAY },
   allTokens: { kind: "fixed window", rate: 60, period: DAY },
   allReadings: { kind: "fixed window", rate: 1000, period: DAY },
-  // The sample goes on working when the interviews have used up theirs.
-  allSampleReadings: { kind: "fixed window", rate: 500, period: DAY },
   // Twenty minutes of fast talk are 25,000 characters and 150 readings.
   readings: { kind: "fixed window", rate: 160, period: DAY },
   characters: { kind: "fixed window", rate: 60_000, period: DAY },
@@ -64,7 +63,7 @@ export const mayHear = async (ctx: MutationCtx, recording: Id<"recordings">, cha
   (await limiter.limit(ctx, "characters", { key: recording, count: characters })).ok;
 
 /** Whether Claude may read a recording once more. Without it lines stay unmarked, and can still be checked by hand. */
-export const mayRead = async (ctx: MutationCtx, { recording, network }: Doc<"readings">, sample: boolean) =>
+export const mayRead = async (ctx: MutationCtx, { recording, network }: Doc<"readings">) =>
   (await limiter.limit(ctx, "readings", { key: recording })).ok &&
   (!network || (await limiter.limit(ctx, "readingsNetwork", { key: network })).ok) &&
-  (await limiter.limit(ctx, sample ? "allSampleReadings" : "allReadings")).ok;
+  (await limiter.limit(ctx, "allReadings")).ok;

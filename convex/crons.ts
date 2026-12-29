@@ -2,7 +2,7 @@ import { cancel, cleanup } from "@convex-dev/workflow";
 import { cronJobs } from "convex/server";
 import { v } from "convex/values";
 import { components, internal } from "./_generated/api";
-import type { Doc } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { env, internalAction, internalMutation, type MutationCtx } from "./_generated/server";
 import { readAccount } from "./archive/firecrawl";
 
@@ -31,12 +31,20 @@ async function eraseCheck(ctx: MutationCtx, check: Doc<"checks">) {
   await ctx.db.delete("checks", check._id);
 }
 
-async function eraseRecording(ctx: MutationCtx, { _id }: Doc<"recordings">) {
+async function emptyRecording(ctx: MutationCtx, _id: Id<"recordings">) {
   for await (const row of ctx.db.query("statements").withIndex("by_recording", (q) => q.eq("recording", _id))) await ctx.db.delete("statements", row._id);
   for await (const row of ctx.db.query("readings").withIndex("by_recording", (q) => q.eq("recording", _id))) await ctx.db.delete("readings", row._id);
   for await (const row of ctx.db.query("lines").withIndex("by_recording_and_order", (q) => q.eq("recording", _id))) await ctx.db.delete("lines", row._id);
-  await ctx.db.delete("recordings", _id);
 }
+
+/** Before the sample plays again. */
+export const emptySample = internalMutation({
+  args: { recording: v.id("recordings") },
+  handler: async (ctx, { recording }) => {
+    for await (const check of ctx.db.query("checks").withIndex("by_recording", (q) => q.eq("recording", recording))) await eraseCheck(ctx, check);
+    await emptyRecording(ctx, recording);
+  },
+});
 
 /** A long interview is a lot of text, so every row goes in a transaction of its own and one that fails holds up no other. */
 export const eraseOne = internalMutation({
@@ -45,7 +53,9 @@ export const eraseOne = internalMutation({
     const check = "check" in row ? await ctx.db.get("checks", row.check) : null;
     if (check) await eraseCheck(ctx, check);
     const recording = "recording" in row ? await ctx.db.get("recordings", row.recording) : null;
-    if (recording) await eraseRecording(ctx, recording);
+    if (!recording) return;
+    await emptyRecording(ctx, recording._id);
+    await ctx.db.delete("recordings", recording._id);
   },
 });
 
