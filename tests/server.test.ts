@@ -30,7 +30,7 @@ beforeEach(() => {
   breaks = () => null;
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : input);
-    const body = JSON.parse(String(init?.body)) as Record<string, never>;
+    const body = JSON.parse(String(init?.body ?? "{}")) as Record<string, never>;
     const asked = body.alexandria as { capability: string; options: Record<string, unknown> } | undefined;
     const call = asked ? { tool: asked.capability, options: asked.options, id: new Headers(init?.headers).get("x-request-id")! } : null;
     if (call) calls.push(call);
@@ -52,6 +52,10 @@ const settle = () => t.finishAllScheduledFunctions(vi.runAllTimers);
 const ask = (name = "Alex Rowe", visitorKey = ANNA) => t.mutation(api.checks.checks.checkSentence, { visitorKey, name, sentence: SENTENCE });
 const open = (check: Id<"checks">, visitorKey = ANNA) => t.query(api.checks.checks.open, { visitorKey, check });
 const credits = () => t.run((ctx) => ctx.db.query("creditDays").first());
+const budget = (visitorKey = ANNA) => t.query(api.checks.checks.budget, { visitorKey });
+const askOriginal = (check: Id<"checks">, visitorKey = ANNA) => t.mutation(api.checks.checks.askOriginal, { visitorKey, check });
+/** The one the answer opens with. */
+const mainOf = async (check: Id<"checks">) => (await open(check)).quotes.find((quote) => quote.quote.main)!;
 
 describe("a check", () => {
   test("goes from a name and a sentence to earlier words with their source", async () => {
@@ -60,8 +64,20 @@ describe("a check", () => {
     const { stage, quotes, person } = await open(check);
     expect({ stage, person: person?.slug }).toEqual({ stage: "done", person: "alex-rowe" });
     expect(quotes.map((quote) => quote.lines[quote.quote.first]!.text)).toEqual(["Trams should be free for everyone.", "A small fare is fair."]);
-    const main = quotes.find((quote) => quote.quote.main)!;
-    expect(main).toMatchObject({ show: "Night Line", hosts: ["Host Person"], link: "https://archive.test/fares-2022?at=60", original: "https://shows.test/night-line/fares.mp3" });
+    expect(await mainOf(check)).toMatchObject({ show: "Night Line", hosts: ["Host Person"], link: "https://archive.test/fares-2022?at=60" });
+    expect(await credits()).toMatchObject({ spent: 20, reserved: 0 });
+  });
+
+  test("looks up the original only when it is asked for, and pays for it once", async () => {
+    const check = await ask();
+    await settle();
+    expect(await mainOf(check)).not.toHaveProperty("original");
+    await expect(askOriginal(check, BEN)).rejects.toThrow();
+    await askOriginal(check);
+    await askOriginal(check);
+    await settle();
+    expect(await mainOf(check)).toMatchObject({ original: "https://shows.test/night-line/fares.mp3" });
+    expect(calls.filter((call) => call.tool === "podcasts/episode")).toHaveLength(1);
     expect(await credits()).toMatchObject({ spent: 25, reserved: 0 });
   });
 
@@ -69,7 +85,7 @@ describe("a check", () => {
     const check = await ask("Kim Vale");
     await settle();
     expect((await open(check)).stage).toBe("done");
-    expect(calls.map((call) => call.tool)).toEqual(["entities/search", "podcasts/episodes/search", "podcasts/episodes/list", "podcasts/episodes/search", "podcasts/episode"]);
+    expect(calls.map((call) => call.tool)).toEqual(["entities/search", "podcasts/episodes/search", "podcasts/episodes/list", "podcasts/episodes/search"]);
     expect(await credits()).toMatchObject({ spent: MOST_A_CHECK_COSTS, reserved: 0 });
   });
 
@@ -124,11 +140,11 @@ describe("a check", () => {
     const searches = calls.filter((call) => call.tool === "podcasts/episodes/search");
     expect(searches).toHaveLength(2);
     expect(searches[0]!.id).toBe(searches[1]!.id);
-    expect(await credits()).toMatchObject({ spent: 25, reserved: 0 });
+    expect(await credits()).toMatchObject({ spent: 20, reserved: 0 });
   });
 
   test("does not repeat a request the archive refused", async () => {
-    breaks = (_, call) => (call ? 402 : null);
+    breaks = (_, call) => (call ? 403 : null);
     const check = await ask();
     await settle();
     expect(calls).toHaveLength(1);
@@ -136,11 +152,28 @@ describe("a check", () => {
     expect(await credits()).toMatchObject({ spent: 0, reserved: 0 });
   });
 
+  test("says that the credits are used up, also to the next visitor, until the account is filled up again", async () => {
+    await t.action(internal.crons.askAccount, {});
+    expect(await budget()).toEqual({ left: 2, back: Date.parse("2026-12-28T00:00:00Z") });
+    breaks = (_, call) => (call ? 402 : null);
+    const check = await ask();
+    await settle();
+    expect(await open(check)).toMatchObject({ stage: "failed", failure: "credits" });
+    const back = Date.parse("2027-01-12T00:00:00Z");
+    expect(await budget(BEN)).toEqual({ left: 0, back });
+    await expect(ask("Alex Rowe", BEN)).rejects.toMatchObject({ data: { kind: "credits", back } });
+    await t.action(internal.crons.askAccount, {});
+    expect((await budget(BEN)).left).toBe(2);
+  });
+
   test("keeps the quote when the link to the original cannot be found", async () => {
     breaks = (_, call) => (call?.tool === "podcasts/episode" ? 500 : null);
     const check = await ask();
     await settle();
+    await askOriginal(check);
+    await settle();
     expect((await open(check)).stage).toBe("done");
+    expect(await mainOf(check)).toMatchObject({ original: null, link: "https://archive.test/fares-2022?at=60" });
   });
 
   test("ends when Claude keeps failing", async () => {
@@ -159,12 +192,14 @@ describe("limits", () => {
     expect(await credits()).toMatchObject({ reserved: 2 * MOST_A_CHECK_COSTS });
     // The third only has to wait, because the two will give back what they do not need.
     await expect(ask("Alex Rowe", "4".repeat(64))).rejects.toMatchObject({ data: { kind: "busy" } });
-    expect(await t.query(api.checks.checks.available)).toBe(true);
+    expect((await budget()).left).toBe(2);
     await settle();
-    await ask("Alex Rowe", "4".repeat(64));
-    await settle();
-    expect(await credits()).toMatchObject({ spent: 75, reserved: 0 });
-    expect(await t.query(api.checks.checks.available)).toBe(false);
+    for (const letter of ["4", "5"]) {
+      await ask("Alex Rowe", letter.repeat(64));
+      await settle();
+    }
+    expect(await credits()).toMatchObject({ spent: 80, reserved: 0 });
+    expect(await budget()).toEqual({ left: 0, back: Date.parse("2026-12-28T00:00:00Z") });
     await expect(ask("Alex Rowe", "5".repeat(64))).rejects.toMatchObject({ data: { kind: "credits" } });
   });
 
@@ -173,6 +208,37 @@ describe("limits", () => {
     for (let i = 0; i < 4; i++) await ask();
     await expect(ask()).rejects.toMatchObject({ data: { kind: "limit" } });
     await ask("Alex Rowe", BEN);
+  });
+
+  test("one network gets a share of the day, whatever its keys", async () => {
+    vi.stubEnv("DAILY_CREDIT_LIMIT", "10000");
+    const from = (ip: string, letter: string) =>
+      t.withRequestMetadata({ ip }).mutation(api.checks.checks.checkSentence, { visitorKey: letter.repeat(64), name: "Alex Rowe", sentence: SENTENCE });
+    await from("203.0.113.7", "1");
+    await from("203.0.113.7", "2");
+    await expect(from("203.0.113.7", "3")).rejects.toMatchObject({ data: { kind: "limit" } });
+    await from("198.51.100.1", "4");
+    await settle();
+    // Two usual checks leave enough for a third one, and no more than that.
+    const third = await from("203.0.113.7", "5");
+    await settle();
+    expect((await open(third, "5".repeat(64))).stage).toBe("done");
+    await expect(from("203.0.113.7", "6")).rejects.toMatchObject({ data: { kind: "limit" } });
+  });
+
+  test("a visitor sees how many checks are left for them", async () => {
+    vi.stubEnv("DAILY_CREDIT_LIMIT", "10000");
+    const left = async () => (await budget()).left;
+    expect(await left()).toBe(2);
+    await ask();
+    expect(await left()).toBe(1);
+    await settle();
+    for (const now of [1, 1, 0]) {
+      expect(await left()).toBe(now);
+      await ask();
+      await settle();
+    }
+    expect((await budget(BEN)).left).toBe(2);
   });
 
   test("one network with ever new keys leaves the sample to the others", async () => {
@@ -338,6 +404,42 @@ describe("listening", () => {
     await say(recording, 1, "We will never close a line.");
     await settle();
     expect((await page(recording)).statements).toHaveLength(2);
+  });
+
+  test("a voice is looked up once, and again when it was somebody else", async () => {
+    const recording = await start();
+    await say(recording, 0, SENTENCE);
+    await say(recording, 1, "We will never close a line.");
+    await say(recording, 2, "Night trams should always run.");
+    const name = (name: string) => t.mutation(api.listening.recordings.nameSpeaker, { visitorKey: ANNA, recording, label: "A", name });
+    await name("Sam Lee");
+    const { lines } = await page(recording);
+    const check = async (line: number) => {
+      const id = await t.mutation(api.checks.checks.checkLine, { visitorKey: ANNA, line: lines[line]!._id });
+      await vi.advanceTimersByTimeAsync(5_000);
+      await t.finishInProgressScheduledFunctions();
+      return id;
+    };
+    const lookups = () => calls.filter((call) => call.tool === "entities/search").length;
+
+    const first = await check(0);
+    expect((await open(first)).stage).toBe("asking");
+    await t.mutation(api.checks.checks.choosePerson, { visitorKey: ANNA, check: first, slug: "sam-lee" });
+    await settle();
+    const second = await check(1);
+    await settle();
+    expect(await open(second)).toMatchObject({ stage: "done", person: { slug: "sam-lee" } });
+    expect(lookups()).toBe(1);
+
+    vi.setSystemTime(Date.now() + DAY / 2); // New credits.
+    await t.mutation(api.checks.checks.anotherPerson, { visitorKey: ANNA, check: second });
+    await settle();
+    const third = await check(2);
+    await settle();
+    expect(await open(third)).toMatchObject({ stage: "done", person: { slug: "sam-lee-2" } });
+    expect(lookups()).toBe(2);
+    await name("Alex Rowe");
+    expect((await page(recording)).speakers[0]).not.toHaveProperty("person");
   });
 
   test("an older interview is compared with what came before it", async () => {

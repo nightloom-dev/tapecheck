@@ -4,6 +4,7 @@ import { api } from "../../convex/_generated/api";
 import { SAMPLE_GLANCE } from "../../core/sample";
 import { record } from "../audio/recorder";
 import type { Source } from "../audio/sound";
+import { ChecksLeft } from "../parts/ChecksLeft";
 import { Now } from "../parts/Comparison";
 import { HowItWorks, SampleSource } from "../parts/HowItWorks";
 import { Then } from "../parts/mention";
@@ -50,7 +51,11 @@ export function Home() {
               </a>
             </div>
             <p role="alert">{problem}</p>
-            <p className="mute">No account needed. What you check is erased after 24 hours.</p>
+            <p className="mute">
+              No account needed. What you check is erased after 24 hours.
+              <br />
+              <ChecksLeft />
+            </p>
           </div>
           <section className="glance" aria-label="An example">
             <p className="small mute">An example. The people and the shows are invented.</p>

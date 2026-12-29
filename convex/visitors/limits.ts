@@ -1,5 +1,6 @@
 import { DAY, HOUR, RateLimiter } from "@convex-dev/rate-limiter";
 import { ConvexError } from "convex/values";
+import { MOST_A_CHECK_COSTS, NETWORK_SHARE } from "../../core/credits";
 import { networkOf } from "../../core/network";
 import { components } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
@@ -12,7 +13,8 @@ const limiter = new RateLimiter(components.rateLimiter, {
   // A lost connection needs a new token.
   token: { kind: "token bucket", rate: 6, period: HOUR, capacity: 5 },
   // A new visitor key is free and a new network is not, so one network cannot use up what is there for everyone.
-  checkNetwork: { kind: "fixed window", rate: 12, period: DAY },
+  // Real checks are few, so a network's share of them is counted in credits, from midnight UTC like the day's limit.
+  checkNetwork: { kind: "fixed window", rate: NETWORK_SHARE, period: DAY, start: 0 },
   sampleCheckNetwork: { kind: "fixed window", rate: 80, period: DAY },
   recordingNetwork: { kind: "fixed window", rate: 8, period: DAY },
   tokenNetwork: { kind: "fixed window", rate: 14, period: DAY },
@@ -35,16 +37,27 @@ const SHARED = { check: null, sampleCheck: "allSampleChecks", recording: "allRec
 /** Undefined when the address of the request is not known. */
 export const networkNow = async (ctx: MutationCtx) => (await networkOf((await ctx.meta.getRequestMetadata()).ip, Date.now())) ?? undefined;
 
-export async function takeTurn(ctx: MutationCtx, what: Limited, visitor: string): Promise<void> {
+/** Returns the visitor's network, where one is known. */
+export async function takeTurn(ctx: MutationCtx, what: Limited, visitor: string): Promise<string | undefined> {
   const refuse = ({ ok, retryAfter }: { ok: boolean; retryAfter?: number }) => {
     if (!ok) throw new ConvexError({ kind: "limit", retryAfter });
   };
   refuse(await limiter.limit(ctx, what, { key: visitor }));
   const network = await networkNow(ctx);
-  if (network) refuse(await limiter.limit(ctx, `${what}Network`, { key: network }));
+  if (network) refuse(await limiter.limit(ctx, `${what}Network`, { key: network, count: what === "check" ? MOST_A_CHECK_COSTS : 1 }));
   const shared = SHARED[what];
   if (shared) refuse(await limiter.limit(ctx, shared));
+  return network;
 }
+
+/** A network's share pays for the longest check at the start, and gets back what the check did not need. */
+export async function returnShare(ctx: MutationCtx, network: string | undefined, spent: number): Promise<void> {
+  if (network && spent < MOST_A_CHECK_COSTS) await limiter.credit(ctx, "checkNetwork", { key: network, count: MOST_A_CHECK_COSTS - spent });
+}
+
+/** Whether a network's share still pays for one call after a check. */
+export const mayAsk = async (ctx: MutationCtx, network: string | undefined, cost: number) =>
+  !network || (await limiter.limit(ctx, "checkNetwork", { key: network, count: cost })).ok;
 
 /** Whether a line still fits into its recording. */
 export const mayHear = async (ctx: MutationCtx, recording: Id<"recordings">, characters: number) =>

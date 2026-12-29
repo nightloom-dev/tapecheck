@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { readExcerpts } from "../convex/archive/shapes";
-import { canAffordCheck, dayOf, MOST_A_CHECK_COSTS } from "../core/credits";
+import { checksIn, costOf, dayOf, MOST_A_CHECK_COSTS } from "../core/credits";
 import { timeBetween, timecode, dayToType, dayTyped, nowOrLater } from "../core/dates";
 import { isAudioFile, linkAtMoment, webLink } from "../core/links";
 import { bySentence, cutAtSentences, findSentence, isSpokenBy, quoteFrom, type Line } from "../core/quotes";
@@ -95,10 +95,10 @@ test("the most frequent show wins, the most recent one on a tie", () => {
   expect(mostFrequentShow([])).toBeNull();
 });
 
-test("a check starts only when its highest price fits the day", () => {
-  expect(MOST_A_CHECK_COSTS).toBe(45);
-  expect(canAffordCheck({ spent: 55, reserved: 0 }, 100)).toBe(true);
-  expect(canAffordCheck({ spent: 55, reserved: 1 }, 100)).toBe(false);
+test("a check starts only when its highest price can be paid", () => {
+  expect(MOST_A_CHECK_COSTS).toBe(40);
+  expect([100, 80, 79, 40, 39, 0, -5].map(checksIn)).toEqual([2, 2, 1, 1, 0, 0, 0]);
+  expect(costOf({ people: 5, search: 15 })).toBe(20);
   expect(dayOf(at("2026-12-27"))).toBe("2026-12-27");
 });
 

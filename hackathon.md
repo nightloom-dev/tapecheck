@@ -49,3 +49,8 @@ Files: `convex/listening/lines.ts`, `convex/reading/statements.ts`, `convex/chec
 The first screen held the forms, the sample answer and the notes all at once. It now reads from top to bottom: the idea next to a finished answer, how it works in three steps on one sample sentence, good to know, and start a check, which the bar at the top always reaches.
 The sample can be opened with one click, without typing anything.
 Files: `web/screens/Home.tsx`, `web/parts/HowItWorks.tsx`, `web/parts/Progress.tsx`, `core/sample.ts`, `web/styles/`, `e2e/checking.spec.ts`.
+
+### 2026-12-29
+The podcast archive is paid per call and the budget is small, so the page now says how many real checks are left today and, when there are none, when there will be more. A cron asks Firecrawl once an hour what is left on the account, and a refused payment is told apart from a broken search.
+A check costs less: the original episode is looked up only when somebody wants to hear it, and a voice in an interview is looked up once. One network gets two of the longest checks a day and gets back what they did not use.
+Files: `core/credits.ts`, `convex/visitors/`, `convex/archive/firecrawl.ts`, `convex/checks/`, `convex/crons.ts`, `web/parts/ChecksLeft.tsx`, `web/parts/mention.tsx`.

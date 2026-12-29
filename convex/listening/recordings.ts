@@ -65,7 +65,7 @@ export const nameSpeaker = mutation({
     const row = own(await ctx.db.get("recordings", args.recording), requireVisitor(args.visitorKey));
     const name = args.name.replace(/\s+/g, " ").trim();
     if (name.length < 3 || name.length > 80) throw new ConvexError({ kind: "input", field: "name" });
-    const speakers = row.speakers.map((speaker) => (speaker.label === args.label ? { ...speaker, name } : speaker));
+    const speakers = row.speakers.map((speaker) => (speaker.label === args.label && speaker.name !== name ? { ...speaker, name, person: undefined } : speaker));
     await ctx.db.patch("recordings", row._id, { speakers });
     return null;
   },

@@ -41,8 +41,7 @@ export async function findExcerpts(check: string, person: Person, topic: string,
   return show ? [...byPerson, ...(await search("searchShow", { podcast_id: show }))] : byPerson;
 }
 
-export async function findOriginal(check: string, episodeId: string, pay: Pay): Promise<string | null> {
-  const { data, cost } = await askArchive("podcasts/episode", { id: episodeId }, await requestId(`${check} episode`));
-  await pay("episode", cost);
+export async function findOriginal(check: string, episodeId: string): Promise<string | null> {
+  const { data } = await askArchive("podcasts/episode", { id: episodeId }, await requestId(`${check} episode`));
   return readOriginal(data);
 }

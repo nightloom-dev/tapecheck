@@ -3,6 +3,7 @@ import type { FunctionReturnType } from "convex/server";
 import type { ReactNode } from "react";
 import { api } from "../../convex/_generated/api";
 import { visitorKey } from "../visitor";
+import { ChecksLeft } from "./ChecksLeft";
 import { SentenceForm } from "./SentenceForm";
 import { useTask } from "./useTask";
 
@@ -15,10 +16,11 @@ const FAILED = {
 } as const;
 
 /** Why there is no answer, and what helps. */
-function explainEnd({ stage, failure, name, person, sample, rejected, excerptsRead }: OpenCheck): readonly [string, string] {
+function explainEnd({ stage, failure, name, person, sample, rejected, excerptsRead }: OpenCheck): readonly [string, ReactNode] {
   if (failure === "person" && rejected?.length) return [`No other ${name} in podcasts`, "Use the full name they appear under in podcasts."];
   if (failure === "person")
     return [`No podcasts with ${name}`, sample ? "This sample only has earlier interviews with Dana Whitlock. Try one of the sentences she says." : "Check the spelling, or use the name they appear under in podcasts."];
+  if (failure === "credits") return ["The search could not run", <ChecksLeft />];
   if (stage === "failed") return FAILED[failure ?? "archive"];
   const read = excerptsRead ? `We read ${excerptsRead === 1 ? "1 excerpt" : `${excerptsRead} excerpts`} with ${person?.name ?? name}. None was about this.` : `We found no earlier words by ${person?.name ?? name} about this.`;
   return ["Nothing earlier found", `${read} There may be podcasts we do not have.`];
@@ -35,7 +37,7 @@ export function Progress({ check, retry }: { check: OpenCheck; retry?: ReactNode
         <h2>{title}</h2>
         <p className="mute">{advice}</p>
         {retry}
-        {!check.sample && !retry && <SentenceForm key={check._id} name={check.name} sentence={check.sentence} saidAt={check.saidAt} action="Check again" />}
+        {!check.sample && !retry && check.failure !== "credits" && <SentenceForm key={check._id} name={check.name} sentence={check.sentence} saidAt={check.saidAt} action="Check again" />}
       </div>
     );
   }

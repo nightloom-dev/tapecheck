@@ -3,6 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 
 async function ask(page: Page, name: string, sentence = "Trams should be free.") {
   await page.goto("/");
+  await expect(page.locator("form").getByText("Real checks left today: 2")).toBeVisible();
   await page.getByLabel("Who said it").fill(name);
   await page.getByLabel("What they said").fill(sentence);
   await page.getByRole("button", { name: "Check the tape" }).click();
@@ -22,8 +23,9 @@ test("a typed sentence gets the earlier words next to it", async ({ page }) => {
   const then = page.locator(".then:not([hidden])");
   await expect(then.getByText("A small fare is fair.").first()).toBeVisible();
   await expect(then.getByText("Host Host Person")).toBeVisible();
-  // The original arrives after the answer.
+  // The original is looked up when somebody wants to hear it.
   await expect(then.getByRole("button", { name: "Listen at 1:00" })).toBeVisible();
+  await expect(then.getByRole("link", { name: "Episode fares-2022" })).toHaveAttribute("href", "https://archive.test/fares-2022?at=60");
 
   // The steps and the rows move the same choice, also from the keyboard.
   await page.getByRole("button", { name: "Previous mention" }).press("Enter");

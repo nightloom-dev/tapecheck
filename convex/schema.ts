@@ -2,16 +2,18 @@ import { vWorkflowId } from "@convex-dev/workflow";
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
+export const person = v.object({ slug: v.string(), name: v.string(), about: v.string() });
+
 /** A speaker is known by the letter AssemblyAI gives until the visitor names them. */
 export const speaker = v.object({
   label: v.string(),
   name: v.optional(v.string()),
   suggested: v.optional(v.string()),
+  /** Who that is in the archive, once a check has found them. */
+  person: v.optional(person),
 });
 
 export const line = v.object({ speaker: v.string(), host: v.boolean(), theirs: v.boolean(), seconds: v.number(), text: v.string() });
-
-export const person = v.object({ slug: v.string(), name: v.string(), about: v.string() });
 
 export const stage = v.union(
   v.literal("finding"),
@@ -23,7 +25,7 @@ export const stage = v.union(
   v.literal("failed"),
 );
 
-export const failure = v.union(v.literal("person"), v.literal("archive"), v.literal("reading"), v.literal("unanswered"));
+export const failure = v.union(v.literal("person"), v.literal("archive"), v.literal("credits"), v.literal("reading"), v.literal("unanswered"));
 
 export default defineSchema({
   recordings: defineTable({
@@ -90,6 +92,8 @@ export default defineSchema({
     /** Credits by step, so a repeated step is counted once. */
     costs: v.record(v.string(), v.number()),
     creditDay: v.string(),
+    /** A name for the visitor's network, for its share of the day's credits. */
+    network: v.optional(v.string()),
     workflow: v.optional(vWorkflowId),
     expiresAt: v.number(),
   })
@@ -105,9 +109,10 @@ export default defineSchema({
     episode: v.string(),
     hosts: v.array(v.string()),
     publishedAt: v.number(),
-    /** The archive's page at this moment, and the episode where it was published. */
+    /** The archive's page at this moment, and the episode where it was published. That is looked up when somebody asks for
+     *  it, and is null when it was not found. */
     link: v.string(),
-    original: v.optional(v.string()),
+    original: v.optional(v.union(v.string(), v.null())),
     lines: v.array(line),
     /** Which of the lines are the quote, and whether this is the one put next to today's words. */
     quote: v.optional(v.object({ first: v.number(), last: v.number(), main: v.boolean() })),
@@ -115,4 +120,7 @@ export default defineSchema({
 
   /** Archive credits per UTC day. */
   creditDays: defineTable({ day: v.string(), spent: v.number(), reserved: v.number() }).index("by_day", ["day"]),
+
+  /** One row: the credits left on the archive account, and when it is filled up again. */
+  account: defineTable({ left: v.number(), renewsAt: v.optional(v.number()) }),
 });

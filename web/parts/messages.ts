@@ -1,5 +1,6 @@
 import { ConvexError } from "convex/values";
 import type { Doc } from "../../convex/_generated/dataModel";
+import { readersMoment } from "../../core/dates";
 import { SoundError, type SoundProblem } from "../audio/sound";
 
 const SOUND: Record<SoundProblem, string> = {
@@ -14,16 +15,18 @@ const minutes = (milliseconds: number) => {
   return count < 90 ? `${count} minute${count === 1 ? "" : "s"}` : `${Math.round(count / 60)} hours`;
 };
 
-export const USED_UP = "Today's real checks are used up. They come back at midnight UTC. The sample interview works now.";
+/** `back` is when there will be more, if that is known. */
+export const usedUp = (back: number | null | undefined) =>
+  `No real checks left. They run on a small shared budget. ${back ? `There will be more on ${readersMoment(back)}. ` : ""}The sample interview works now.`;
 
 /** Says what went wrong and what to do about it. */
 export function explain(error: unknown): string {
   if (error instanceof SoundError) return SOUND[error.problem];
-  const data = error instanceof ConvexError ? (error.data as { kind?: string; field?: string; retryAfter?: number }) : {};
+  const data = error instanceof ConvexError ? (error.data as { kind?: string; field?: string; retryAfter?: number; back?: number | null }) : {};
   if (data.kind === "input")
     return { name: "Type the person's full name.", date: "Pick the day it was said. It cannot be in the future." }[data.field ?? ""] ?? "Type one sentence, up to 600 characters.";
   if (data.kind === "limit") return `You have reached the limit for now. Try again in ${minutes(data.retryAfter ?? 0)}.`;
-  if (data.kind === "credits") return USED_UP;
+  if (data.kind === "credits") return usedUp(data.back);
   if (data.kind === "busy") return "Other checks are running right now. Try again in a minute.";
   if (data.kind === "unnamed") return "Name the speaker first. The search needs a full name.";
   if (data.kind === "transcription") return "Transcription is not available right now. You can still type a sentence.";

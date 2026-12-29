@@ -18,12 +18,12 @@ export const run = workflow
   .handler(async (step, { check }): Promise<void> => {
     const { records, steps } = internal.checks;
     const enter = (stage: "searching" | "reading" | "done" | "nothing") => step.runMutation(records.enter, { check, stage }, { inline: true });
-    const fail = (failure: "person" | "archive" | "reading" | "unanswered") => step.runMutation(records.fail, { check, failure }, { inline: true });
+    const fail = (failure: "person" | "archive" | "credits" | "reading" | "unanswered") => step.runMutation(records.fail, { check, failure }, { inline: true });
 
     let doing: "archive" | "reading" | "unanswered" = "archive";
     try {
       const people = await step.runAction(steps.findPerson, { check });
-      if (people === "refused") return void (await fail("archive"));
+      if (people === "archive" || people === "credits") return void (await fail(people));
       if (people === "nobody") return void (await fail("person"));
       if (people === "several") {
         doing = "unanswered";
@@ -33,16 +33,14 @@ export const run = workflow
 
       await enter("searching");
       const tape = await step.runAction(steps.searchTape, { check });
-      if (tape === "refused") return void (await fail("archive"));
+      if (tape === "archive" || tape === "credits") return void (await fail(tape));
       if (tape === "nothing") return void (await enter("nothing"));
 
       doing = "reading";
       await enter("reading");
       if ((await step.runAction(steps.readTape, { check })) === "nothing") return void (await enter("nothing"));
 
-      // The quote is ready. A missing link to the original must not hide it.
       await enter("done");
-      await step.runAction(steps.linkOriginal, { check }).catch(() => null);
     } catch {
       await fail(doing);
     }
