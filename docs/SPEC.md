@@ -32,7 +32,8 @@ People who listen to long interviews, journalists, and hosts preparing for a gue
    from the moment of the quote.
 6. **Type instead of listening.** A name, a sentence and the day it was said.
 7. **Try the sample.** An invented interview with invented people is replayed line by line, runs through the same steps and
-   says so. It plays from the start every time it is opened from the first screen, and on "Play again".
+   says so. It plays from the start every time it is opened from the first screen, and on "Play again". The address
+   /sample shows the same interview with three answers ready, for anyone who gets the link.
 8. **See what is left.** Real checks run on a small shared budget. The page says how many are left today, and when there are
    none, when there will be more.
 
@@ -52,6 +53,7 @@ People who listen to long interviews, journalists, and hosts preparing for a gue
 | AC-10 | No screen calls a transcript exact, and no screen judges the speaker. |
 | AC-11 | What one visitor, one network, one recording and one day can spend on Claude, on transcription and on the archive has a limit. |
 | AC-12 | A lost connection loses no words that were already on the screen, also when the visitor stops at that moment. |
+| AC-13 | /sample opens with a finished answer in a browser that was never here, and asks no service for anything. |
 
 ## Rules that come from the archive's terms
 

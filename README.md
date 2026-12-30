@@ -4,6 +4,22 @@ Someone says something in an interview. What did they say about it before?
 
 **Try it: https://shiny-lemur-83.convex.site**
 
+## Review it in two minutes
+
+1. **Open [/sample](https://shiny-lemur-83.convex.site/sample).** What a founder says about ads today, next to what she said in
+   2021. Pick another date, or press "Check the next". It needs no account, and nothing is asked of any service: the
+   interview is invented and its answers come with the page.
+2. **Press "Play it live"** above the interview (on a phone, go back to the interview first). The same talk arrives line by
+   line. Press Check on a yellow sentence and watch the three steps of a durable Convex workflow. The podcast search is
+   replaced by the invented shows, and Claude's marks and answers are kept from the first time it read them.
+3. **Press "Microphone"** under [Start a check](https://shiny-lemur-83.convex.site/#start) and say a few sentences. AssemblyAI
+   writes them down while you speak, with a label for each voice.
+4. **Check a real person.** In the form next to it, type a full name and a sentence. Firecrawl searches real podcasts, and the
+   answer comes with dates and links. These checks share a small budget: the page says how many are left today, and when
+   there are none, when there will be more. Steps 1 to 3 do not use it.
+
+## What it does
+
 ![An interview on the left, and on the right what the same person said about it in 2021](docs/images/interview.png)
 
 TapeCheck listens to a browser tab, a microphone or an audio file, writes down who says what, and marks sentences that can
@@ -12,7 +28,7 @@ You get both statements side by side, each with its date, and a link to the epis
 
 There is no verdict and no score. People learn, and facts change between two dates. You decide what the difference means.
 
-The people and the shows in the picture are invented. "Try the sample" on the first screen replays the same interview.
+The people and the shows in the picture are invented. "Play the sample" on the first screen replays the same interview.
 
 ## How a check works
 

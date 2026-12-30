@@ -115,3 +115,10 @@ const mentionOf = (episodeId: string, line: number, main = false) => {
 export const SAMPLE_GLANCE = { seconds: 222, sentence: "Per-order pay is what drivers ask us for.", mentions: [mentionOf("sample-drivers", 2, true)] };
 export const SAMPLE_SENTENCE = "Now there are ads in the app, and I think they make it better.";
 export const SAMPLE_ANSWER = [mentionOf("sample-pilot", 2), mentionOf("sample-midnight", 2, true), mentionOf("sample-raise", 1), mentionOf("sample-cart", 1)];
+
+/** Every finished check, in the order of the interview. The page /sample shows them without asking anybody. */
+export const SAMPLE_CHECKS = [
+  { sentence: SAMPLE_SENTENCE, mentions: SAMPLE_ANSWER },
+  { sentence: SAMPLE_GLANCE.sentence, mentions: SAMPLE_GLANCE.mentions },
+  { sentence: "I will never run this company without our own warehouses.", mentions: [mentionOf("sample-raise", 3, true)] },
+];

@@ -6,6 +6,7 @@ import { visitorKey } from "../visitor";
 import { ChecksLeft, useBudget } from "./ChecksLeft";
 import { Comparison, Now } from "./Comparison";
 import { Cap } from "./icons";
+import type { Mention } from "./mention";
 import { mentionsFound } from "./messages";
 import { NotThem } from "./NotThem";
 import { headline, Progress } from "./Progress";
@@ -17,6 +18,8 @@ import { NoYears } from "./Years";
 
 type Props = {
   row: Recording;
+  /** Answers that are here already, by the id of their check. */
+  answers?: Record<string, Mention[]>;
   picked: Picked | null;
   live: boolean;
   busy: boolean;
@@ -50,7 +53,7 @@ export function Panel(props: Props) {
 }
 
 /** Before anything is picked. The big key checks the next sentence, so nobody has to aim at a line that moves. */
-function Hint({ row, live, pick }: Props) {
+function Hint({ row, answers, live, pick }: Props) {
   const count = row.statements.length;
   const next = nextOf(row, null, live);
   return (
@@ -66,16 +69,17 @@ function Hint({ row, live, pick }: Props) {
         <p className="wait">What the same person said about it before comes here, with the date, the show and the host.</p>
       </Side>
       <Side kind="now" word={nowOrLater(row.saidAt)} day={readersDay(row.saidAt)}>
-        <p className="wait">Pick a sentence. Yellow ones are worth checking, and any other line can be checked too.</p>
+        <p className="wait">Pick a sentence. {answers ? "The yellow ones have their answers ready." : "Yellow ones are worth checking, and any other line can be checked too."}</p>
       </Side>
     </Recorder>
   );
 }
 
-function Sentence({ row, picked, live, busy, problem, start, pick, close }: Props & { picked: Picked }) {
+function Sentence({ row, answers, picked, live, busy, problem, start, pick, close }: Props & { picked: Picked }) {
   const { line, statement } = picked;
   const known = checkOf(row, picked);
-  const check = useQuery(api.checks.checks.open, known ? { visitorKey, check: known._id } : "skip");
+  const check = useQuery(api.checks.checks.open, known && !answers ? { visitorKey, check: known._id } : "skip");
+  const mentions = check?.stage === "done" ? check.quotes : known && answers?.[known._id];
   const label = labelOf(picked);
   const sentence = statement?.sentence ?? line.text;
   const next = nextOf(row, picked, live);
@@ -101,10 +105,10 @@ function Sentence({ row, picked, live, busy, problem, start, pick, close }: Prop
   return (
     <>
       <p className="unseen" role="status">
-        {check?.stage === "done" && `${mentionsFound(check.quotes.length)} found`}
+        {mentions && `${mentionsFound(mentions.length)} found`}
       </p>
-      {check?.stage === "done" && !problem ? (
-        <Comparison key={check._id} mentions={check.quotes} sentence={sentence} saidAt={row.saidAt} sample={check.sample} person={real && <NotThem check={check} />} keys={keys}>
+      {mentions && !problem ? (
+        <Comparison key={known!._id} mentions={mentions} sentence={sentence} saidAt={row.saidAt} sample={!real} person={real && check && <NotThem check={check} />} keys={keys}>
           {said}
         </Comparison>
       ) : (
