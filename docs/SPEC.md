@@ -13,12 +13,14 @@ People who listen to long interviews, journalists, and hosts preparing for a gue
 
 ## What a person can do
 
-1. **Listen.** Share a browser tab, use the microphone, or open an audio file. Lines appear as people speak, with a
-   label for each speaker. Audio goes from the browser straight to AssemblyAI and is never stored by TapeCheck. An older
+1. **Listen.** Share a browser tab, use the microphone, or open an audio file. The list of things to share opens with the
+   tabs, and Chrome and Edge stay on TapeCheck after the choice. Lines appear as people speak, with a label for each
+   speaker. Audio goes from the browser straight to AssemblyAI and is never stored by TapeCheck. An older
    recording gets its own date, and "earlier" is counted from that day.
    When a sentence seems to belong to another voice, the visitor is asked who said it before anything is searched. The answer
    moves only that sentence, because one turn can hold the words of two people.
-2. **Name the speakers.** TapeCheck suggests a name when it hears one. The person confirms or types it.
+2. **Name the speakers.** TapeCheck suggests a name when it hears one. The person confirms or types it. From then on the
+   transcription listens for that name. A suggestion is never passed on: it may be misheard itself.
 3. **Pick a sentence.** Sentences that can be checked are marked in yellow. Any other line can be checked too. One big key
    checks the next marked sentence, or the newest one while people are still talking.
 4. **Look for earlier words.** The check runs in visible stages: finding the person, searching earlier podcasts, reading.
