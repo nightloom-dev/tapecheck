@@ -75,6 +75,8 @@ test("a sentence said out loud is checked next to the interview", async ({ page 
   await expect(panel.getByText("0:01, Alex Rowe")).toBeVisible();
   await expect(page.getByRole("button", { name: "Open now: Trams should always be free." })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".lines").getByTitle("Alex Rowe")).toBeVisible();
+  // From now on the transcription listens for that name.
+  await expect.poll(service.names).toEqual(["Alex Rowe"]);
 
   // The address remembers the sentence.
   await page.reload();

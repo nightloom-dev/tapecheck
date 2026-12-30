@@ -11,6 +11,8 @@ const LAST_WORDS = 5000;
 /** How long a stopped recording waits for a connection when there is still sound to send. */
 const LAST_CONNECTION = 10_000;
 const PAUSE = 2000;
+/** AssemblyAI takes no longer hints. */
+const LONGEST_HINT = 50;
 
 export type State = "connecting" | "live" | "ended" | "failed";
 
@@ -22,13 +24,20 @@ type Listener = {
   onState: (state: State, error?: unknown) => void;
 };
 
-/** Sends sound to AssemblyAI and reports turns until the returned function is called, the sound ends or the time is up. */
-export function transcribe(sound: Sound, { mintToken, onTurn, onState }: Listener): () => void {
+type Transcription = {
+  stop: () => void;
+  /** Names to listen for from now on. They replace the ones before. */
+  expect: (names: string[]) => void;
+};
+
+/** Sends sound to AssemblyAI and reports turns until it is stopped, the sound ends or the time is up. */
+export function transcribe(sound: Sound, { mintToken, onTurn, onState }: Listener): Transcription {
   let waiting = sound.early;
   let socket: WebSocket | null = null;
   let sent = 0;
   let connections = 0;
   let order = 0;
+  let names: string[] = [];
   let unfinished: Turn | null = null;
   /** Stopped, but the last words are still on their way. */
   let ending = false;
@@ -76,6 +85,11 @@ export function transcribe(sound: Sound, { mintToken, onTurn, onState }: Listene
     waiting = [];
   };
 
+  /** A new connection knows no names, so each one is told. */
+  const sendNames = () => {
+    if (names.length && socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: "UpdateConfiguration", keyterms_prompt: names }));
+  };
+
   /** AssemblyAI sends the last words before it closes the connection. */
   const askForLastWords = (from: WebSocket) => {
     clearTimeout(patience);
@@ -103,6 +117,7 @@ export function transcribe(sound: Sound, { mintToken, onTurn, onState }: Listene
     opened.onopen = () => {
       beganAt = sent * PIECE;
       if (!ending) onState("live");
+      sendNames();
       flush();
       if (ending) askForLastWords(opened);
     };
@@ -143,5 +158,9 @@ export function transcribe(sound: Sound, { mintToken, onTurn, onState }: Listene
   };
   sound.onEnd = stop;
   void connect();
-  return stop;
+  const expect = (next: string[]) => {
+    names = [...new Set(next)].filter((name) => name.length <= LONGEST_HINT);
+    if (!ending) sendNames();
+  };
+  return { stop, expect };
 }

@@ -15,6 +15,7 @@ type Live = {
   /** The turn being spoken now. Finished turns come back from the server. */
   speaking: Turn | null;
   stop: () => void;
+  expect: (names: string[]) => void;
 };
 
 /** One recording at a time. It lives outside the screens, so it survives moving between them. */
@@ -40,9 +41,9 @@ export async function record(convex: ConvexReactClient, source: Source, file?: F
   }
   // Only now: when the sound is refused or a limit is reached, the running recording goes on.
   live?.stop();
-  live = { recording, state: "connecting", speaking: null, stop: () => {} };
+  live = { recording, state: "connecting", speaking: null, stop: () => {}, expect: () => {} };
   const mine = () => live?.recording === recording;
-  const stop = transcribe(sound, {
+  const { stop, expect } = transcribe(sound, {
     mintToken: () => convex.action(api.listening.token.mint, { visitorKey, recording }),
     onTurn: (turn, order) => {
       if (mine()) change({ speaking: turn.finished ? null : turn });
@@ -56,7 +57,7 @@ export async function record(convex: ConvexReactClient, source: Source, file?: F
       void convex.mutation(api.listening.recordings.finish, { visitorKey, recording });
     },
   });
-  change({ stop });
+  change({ stop, expect });
   addEventListener("beforeunload", warn);
   return recording;
 }

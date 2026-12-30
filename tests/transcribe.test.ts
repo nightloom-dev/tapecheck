@@ -39,12 +39,12 @@ const start = (early: ArrayBuffer[] = []) => {
   const states: string[] = [];
   const words: string[] = [];
   const sound: Sound = { source: "file", title: "", rate: 48_000, early, onPiece: () => {}, onEnd: () => {}, stop: () => {} };
-  const stop = transcribe(sound, {
+  const { stop, expect: listenFor } = transcribe(sound, {
     mintToken: async () => "token",
     onTurn: (turn) => turn.finished && words.push(turn.text),
     onState: (state) => states.push(state),
   });
-  return { states, words, sound, stop };
+  return { states, words, sound, stop, listenFor };
 };
 const wait = (milliseconds = 1) => vi.advanceTimersByTimeAsync(milliseconds);
 
@@ -98,4 +98,25 @@ test("a stopped recording does not wait for ever", async () => {
   expect(states).toEqual(["connecting"]);
   await wait(10_000);
   expect(states).toEqual(["connecting", "ended"]);
+});
+
+test("every connection is told the names to listen for, before it gets sound", async () => {
+  const hint = (...keyterms_prompt: string[]) => JSON.stringify({ type: "UpdateConfiguration", keyterms_prompt });
+  const { sound, stop, listenFor } = start([PIECE]);
+  await wait();
+  Line.all[0]!.open();
+  expect(Line.all[0]!.sent).toEqual([PIECE]);
+  // One person can have two voices, and AssemblyAI takes no more than 50 characters.
+  listenFor(["Alex Rowe", "Alex Rowe", "x".repeat(51)]);
+  listenFor(["Alex Rowe", "Nora Quill"]);
+  expect(Line.all[0]!.sent.slice(1)).toEqual([hint("Alex Rowe"), hint("Alex Rowe", "Nora Quill")]);
+
+  Line.all[0]!.drop();
+  sound.onPiece(PIECE);
+  await wait();
+  Line.all[1]!.open();
+  expect(Line.all[1]!.sent).toEqual([hint("Alex Rowe", "Nora Quill"), PIECE]);
+  stop();
+  listenFor(["Alex Rowe"]);
+  expect(Line.all[1]!.sent.at(-1)).toBe(GOODBYE);
 });
