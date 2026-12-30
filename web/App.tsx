@@ -7,13 +7,14 @@ import { to, usePath } from "./router";
 import { Check } from "./screens/Check";
 import { Home } from "./screens/Home";
 import { Listen } from "./screens/Listen";
+import { Sample } from "./screens/Sample";
 
 export function App() {
   const path = usePath();
   const [, screen, id] = path.split("/");
   return (
     <Catch key={path}>
-      {screen === "listen" && id ? <Listen recording={id as Id<"recordings">} /> : screen === "check" && id ? <Check check={id as Id<"checks">} /> : <Home />}
+      {screen === "listen" && id ? <Listen recording={id as Id<"recordings">} /> : screen === "check" && id ? <Check check={id as Id<"checks">} /> : screen === "sample" ? <Sample /> : <Home />}
     </Catch>
   );
 }

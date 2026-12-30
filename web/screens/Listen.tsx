@@ -6,13 +6,14 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { useLive } from "../audio/recorder";
 import { Icon } from "../parts/icons";
+import type { Mention } from "../parts/mention";
 import { Panel } from "../parts/Panel";
 import { explain } from "../parts/messages";
 import { checkOf, isUnsure, labelOf, nameOf, type Picked, type Recording } from "../parts/recording";
 import { Foot, Top } from "../parts/Top";
 import { Transcript } from "../parts/Transcript";
 import { useTask } from "../parts/useTask";
-import { to } from "../router";
+import { go, to } from "../router";
 import { visitorKey } from "../visitor";
 
 /** One column, as in screens.css. */
@@ -29,16 +30,19 @@ export function Listen({ recording }: { recording: Id<"recordings"> }) {
   return row ? <Interview row={row} /> : <Top />;
 }
 
-function Interview({ row }: { row: Recording }) {
+/** Answers that come with the page, by the id of their check. Only these sentences can be picked. */
+export type Ready = { first: string; answers: Record<string, Mention[]>; check: (picked: Picked) => void };
+
+export function Interview({ row, ready }: { row: Recording; ready?: Ready }) {
   const live = useLive();
   const here = live?.recording === row._id ? live : null;
   // The picked words live in the address, so Back returns to them.
-  const [pickedId, setPicked] = useState(() => location.hash.slice(1));
+  const [pickedId, setPicked] = useState(() => location.hash.slice(1) || (ready?.first ?? ""));
   const picked = find(row, pickedId);
   const checkLine = useMutation(api.checks.checks.checkLine);
   const { busy, problem, run, reset } = useTask();
 
-  const start = ({ line, statement }: Picked) => run(() => checkLine({ visitorKey, line: line._id, statement: statement?._id }));
+  const start = ({ line, statement }: Picked) => run(async () => (ready ? ready.check({ line, statement }) : checkLine({ visitorKey, line: line._id, statement: statement?._id })));
   const pick = (next: Picked | null) => {
     const id = next ? (next.statement?._id ?? next.line._id) : "";
     setPicked(id);
@@ -78,7 +82,7 @@ function Interview({ row }: { row: Recording }) {
         <div className="papers">
           <header className="clip">
             <h1>{row.title}</h1>
-            {row.source === "sample" ? <Replay finished={row.finished} close={() => pick(null)} /> : <Status row={row} live={here} />}
+            {ready ? <Prepared /> : row.source === "sample" ? <Replay finished={row.finished} close={() => pick(null)} /> : <Status row={row} live={here} />}
             {picked && (
               <button className="push back" onClick={close}>
                 <Icon name="back" />
@@ -87,10 +91,10 @@ function Interview({ row }: { row: Recording }) {
             )}
           </header>
           <div className="sheet">
-            <Transcript row={row} picked={picked} pick={pick} speaking={here?.speaking ?? null} />
+            <Transcript row={row} picked={picked} pick={pick} speaking={here?.speaking ?? null} marked={!!ready} />
           </div>
         </div>
-        <Panel row={row} picked={picked} live={!!here || !row.finished} busy={busy} problem={problem} start={start} pick={pick} close={close} />
+        <Panel row={row} answers={ready?.answers} picked={picked} live={!!here || !row.finished} busy={busy} problem={problem} start={start} pick={pick} close={close} />
         {newest && (
           <button className="push newest" onClick={newest}>
             Newest words
@@ -98,6 +102,21 @@ function Interview({ row }: { row: Recording }) {
         )}
       </main>
       <Foot />
+    </>
+  );
+}
+
+function Prepared() {
+  const startSample = useMutation(api.listening.recordings.startSample);
+  const { busy, problem, run } = useTask();
+  return (
+    <>
+      <p>An example with its answers ready. Pick a yellow sentence.</p>
+      <button className="push" onClick={() => run(async () => go(`/listen/${await startSample({ visitorKey })}`))} disabled={busy}>
+        <Icon name="play" />
+        Play it live
+      </button>
+      <p role="alert">{problem}</p>
     </>
   );
 }

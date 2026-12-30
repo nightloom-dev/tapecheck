@@ -1,5 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { looksRight } from "./looks";
 
 async function ask(page: Page, name: string, sentence = "Trams should be free.") {
   await page.goto("/");
@@ -8,13 +8,6 @@ async function ask(page: Page, name: string, sentence = "Trams should be free.")
   await page.getByLabel("What they said").fill(sentence);
   await page.getByRole("button", { name: "Check the sentence" }).click();
   await page.waitForURL("**/check/**");
-}
-
-/** Nothing sticks out sideways, and axe finds nothing wrong. */
-async function looksRight(page: Page) {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target).join(", ")}`)).toEqual([]);
 }
 
 test("a typed sentence gets the earlier words next to it", async ({ page }) => {

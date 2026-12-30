@@ -5,10 +5,17 @@ import { NOBODY, type Turn } from "../../core/turns";
 import { checkName } from "./messages";
 import { checkOf, labelOf, type Picked, type Recording, shortVoice, voice } from "./recording";
 
-type Props = { row: Recording; picked: Picked | null; pick: (picked: Picked) => void; speaking: Turn | null };
+type Props = {
+  row: Recording;
+  picked: Picked | null;
+  pick: (picked: Picked) => void;
+  speaking: Turn | null;
+  /** Whether only marked sentences can be checked. */
+  marked: boolean;
+};
 
 /** Who said what, one line per turn. The button to check a sentence stands right behind it. */
-export function Transcript({ row, picked, pick, speaking }: Props) {
+export function Transcript({ row, picked, pick, speaking, marked }: Props) {
   const interviewer = row.lines[0]?.label;
   return (
     <ol className="lines" aria-label="Interview">
@@ -31,9 +38,11 @@ export function Transcript({ row, picked, pick, speaking }: Props) {
                 {piece.before}
                 {piece.mark && <mark>{piece.mark.sentence}</mark>}
                 {piece.after}{" "}
-                <button className="mk" aria-pressed={on} aria-label={`${state}: ${piece.mark?.sentence ?? line.text}`} onClick={() => pick(one)}>
-                  {state}
-                </button>
+                {(piece.mark || !marked) && (
+                  <button className="mk" aria-pressed={on} aria-label={`${state}: ${piece.mark?.sentence ?? line.text}`} onClick={() => pick(one)}>
+                    {state}
+                  </button>
+                )}
               </p>
             </Piece>
           );
