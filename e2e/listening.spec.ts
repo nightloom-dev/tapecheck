@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { turnOnMicrophone } from "./transcription";
+import { startListening } from "./transcription";
 
 test("words appear while people speak, and survive a broken connection", async ({ page }) => {
-  const service = await turnOnMicrophone(page);
+  const service = await startListening(page);
   await expect.poll(service.pieces).toBeGreaterThan(5);
 
   service.say("A", "Should trams", 0, false);
@@ -26,7 +26,7 @@ test("words appear while people speak, and survive a broken connection", async (
 });
 
 test("words heard from the wrong voice are not given to that person", async ({ page }) => {
-  const service = await turnOnMicrophone(page);
+  const service = await startListening(page);
   await expect.poll(service.pieces).toBeGreaterThan(5);
   service.say("A", "Are you happy with the fares?", 0);
   service.say("B", "I am not.", 1);
@@ -51,7 +51,7 @@ test("words heard from the wrong voice are not given to that person", async ({ p
 });
 
 test("a sentence said out loud is checked next to the interview", async ({ page }) => {
-  const service = await turnOnMicrophone(page);
+  const service = await startListening(page);
   await expect.poll(service.pieces).toBeGreaterThan(5);
   service.say("A", "What do you think?", 0);
   service.say("B", "Good question. Trams should always be free.", 1);
@@ -75,8 +75,37 @@ test("a sentence said out loud is checked next to the interview", async ({ page 
   await expect(panel.getByText("0:01, Alex Rowe")).toBeVisible();
   await expect(page.getByRole("button", { name: "Open now: Trams should always be free." })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".lines").getByTitle("Alex Rowe")).toBeVisible();
+  // From now on the transcription listens for that name.
+  await expect.poll(service.names).toEqual(["Alex Rowe"]);
 
   // The address remembers the sentence.
   await page.reload();
   await expect(panel.getByRole("heading", { name: "Then 11 Feb 2022" })).toBeVisible();
+});
+
+test("a shared tab is heard while the visitor stays here", async ({ page }) => {
+  // A test cannot click in the browser's own window, so this stands in for it and shares a tab with one tone.
+  await page.addInitScript(() => {
+    const focus = new WeakMap<object, string>();
+    CaptureController.prototype.setFocusBehavior = function (behavior) {
+      focus.set(this, behavior);
+    };
+    navigator.mediaDevices.getDisplayMedia = async (options) => {
+      const { controller, video } = options as { controller: object; video: MediaTrackConstraints };
+      Object.assign(window, { asked: { focus: focus.get(controller), first: video.displaySurface } });
+      const context = new AudioContext();
+      const sound = context.createMediaStreamDestination();
+      const tone = context.createOscillator();
+      tone.connect(sound);
+      tone.start();
+      const picture = document.createElement("canvas");
+      picture.getContext("2d");
+      return new MediaStream([...sound.stream.getTracks(), ...picture.captureStream().getTracks()]);
+    };
+  });
+  const service = await startListening(page, "Browser tab");
+  await expect.poll(service.pieces).toBeGreaterThan(5);
+  expect(await page.evaluate(() => (window as unknown as { asked: object }).asked)).toEqual({ focus: "no-focus-change", first: "browser" });
+  service.say("A", "Welcome to the show.", 0);
+  await expect(page.getByText("Welcome to the show.")).toBeVisible();
 });

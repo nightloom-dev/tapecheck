@@ -61,6 +61,12 @@ function Interview({ row }: { row: Recording }) {
     addEventListener("keydown", leave);
     return () => removeEventListener("keydown", leave);
   });
+  // Only names the visitor saved. A suggested one was heard, so it may be misheard, and a hint would keep it that way.
+  const names = row.speakers.flatMap(({ name }) => name ?? []).join("\n");
+  const expect = here?.expect;
+  useEffect(() => {
+    if (names) expect?.(names.split("\n"));
+  }, [names, expect]);
   const newest = useNewest(row.lines.length, here?.speaking?.text, !!here);
 
   return (

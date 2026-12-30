@@ -35,7 +35,7 @@ export function Panel(props: Props) {
       {!picked && row.source !== "sample" && row.speakers.length > 0 && (
         <section className="sheet voices">
           <h2>Who is speaking</h2>
-          <p className="meta">The search needs full names.</p>
+          <p className="meta">The search needs full names. AssemblyAI gets them too, to hear them better.</p>
           {row.speakers.map((speaker) => (
             <NameForm key={speaker.label} recording={row._id} speaker={speaker} action={speaker.name ? "Change" : "Save"} />
           ))}

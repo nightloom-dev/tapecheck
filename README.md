@@ -49,7 +49,7 @@ podcasts, and that is one more reason why every quote has a link to its source.
 - **[Convex](https://www.convex.dev/)**: the database, live updates on every screen, the workflow behind a check, rate limits,
   the daily credit budget, and the clean-up every 15 minutes. It also serves the site.
 - **[AssemblyAI](https://www.assemblyai.com/)**: streaming transcription with speaker labels. Sound goes from the browser straight
-  to AssemblyAI with a short-lived token, and TapeCheck never stores it.
+  to AssemblyAI with a short-lived token, and TapeCheck never stores it. Names you save for the voices go there as hints.
 - **[Firecrawl](https://www.firecrawl.dev/)**: search across podcast transcripts, by person and by subject. The archive
   behind it is Particle, reached through Firecrawl.
 - **[Claude](https://platform.claude.com/)**: marks the sentences worth checking and points at the earlier ones.

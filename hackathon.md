@@ -64,3 +64,8 @@ Files: `convex/listening/marking.ts`, `convex/listening/recordings.ts`, `convex/
 New look and fewer steps. Every screen is now one recorder: the years on top, then and now as two printed fields with the same weight, and one bar of keys with a single yellow one, which is always the next thing to do.
 One key checks the next marked sentence, dates and years pick an earlier mention, and on a phone the answer takes the place of the interview until you go back to the same line. The first page starts the sample with one click and shows nine years of answers to one question.
 Files: `web/parts/Recorder.tsx`, `web/parts/Years.tsx`, `web/parts/Side.tsx`, `web/parts/Dates.tsx`, `web/parts/Panel.tsx`, `web/screens/`, `web/styles/`, `e2e/`.
+
+### 2026-12-30
+Sharing a tab took the visitor away to that tab, and the words appeared where nobody was looking. Chrome now stays on TapeCheck, and its list of things to share opens with the tabs.
+A name saved for a voice goes to AssemblyAI as a hint while people are talking, and again after a lost connection. Names that were only heard are not sent, because a hint would keep a mistake.
+Files: `web/audio/sound.ts`, `web/audio/transcribe.ts`, `web/audio/recorder.ts`, `web/screens/Listen.tsx`, `e2e/listening.spec.ts`, `tests/transcribe.test.ts`.
