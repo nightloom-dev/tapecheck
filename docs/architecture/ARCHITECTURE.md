@@ -24,10 +24,10 @@ convex/          The server. Every folder is one responsibility.
   checks/          A check from start to result, as a durable workflow.
 
 web/             The React app.
-  router.ts        Three addresses: /, /listen/:id, /check/:id.
+  router.ts        Moves between the four addresses: /, /sample, /listen/:id, /check/:id.
   visitor.ts       The key kept in this browser.
   audio/           Tab, microphone or file into pieces of sound, and the AssemblyAI socket.
-  screens/         Home, listening, result.
+  screens/         Home, listening, result. Sample is the listening screen with the answers of core/sample.ts.
   parts/           Pieces of the screens. Recorder is the one object on all of them: Years on top, two Sides (then and
                    now) and a bar of keys. Comparison fills it with an answer and puts Dates under it, Progress is a check
                    without an answer yet. Transcript and Panel are the two halves of the interview, voices is who

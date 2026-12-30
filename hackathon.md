@@ -13,7 +13,21 @@
 - **Auth:** none
 - **AI models:** claude-opus-5-6, assemblyai-stt-3-7-realtime
 - **Started:** 2026-12-27T21:19:24Z
-- **Last updated:** 2026-12-28T07:51:18Z
+- **Last updated:** 2026-12-30T14:26:44Z
+
+## Review it in two minutes
+
+1. **Open [/sample](https://shiny-lemur-83.convex.site/sample).** What a founder says about ads today, next to what she said in
+   2021. Pick another date, or press "Check the next". It needs no account, and nothing is asked of any service: the
+   interview is invented and its answers come with the page.
+2. **Press "Play it live"** above the interview (on a phone, go back to the interview first). The same talk arrives line by
+   line. Press Check on a yellow sentence and watch the three steps of a durable Convex workflow. The podcast search is
+   replaced by the invented shows, and Claude's marks and answers are kept from the first time it read them.
+3. **Press "Microphone"** under [Start a check](https://shiny-lemur-83.convex.site/#start) and say a few sentences. AssemblyAI
+   writes them down while you speak, with a label for each voice.
+4. **Check a real person.** In the form next to it, type a full name and a sentence. Firecrawl searches real podcasts, and the
+   answer comes with dates and links. These checks share a small budget: the page says how many are left today, and when
+   there are none, when there will be more. Steps 1 to 3 do not use it.
 
 ## Partner evidence
 
@@ -60,12 +74,18 @@ The sample interview played once and then stood still for a day. It now plays fr
 Its words never change, so Claude's marks and answers for it live in the action cache: a sentence is underlined as soon as it is said, and the sample goes on working when Claude does not. Answers from the real archive are never cached.
 Files: `convex/listening/marking.ts`, `convex/listening/recordings.ts`, `convex/checks/steps.ts`, `convex/crons.ts`, `web/screens/Listen.tsx`.
 
-### 2026-12-29
+### 2026-12-29 - 4dc30e7
 New look and fewer steps. Every screen is now one recorder: the years on top, then and now as two printed fields with the same weight, and one bar of keys with a single yellow one, which is always the next thing to do.
 One key checks the next marked sentence, dates and years pick an earlier mention, and on a phone the answer takes the place of the interview until you go back to the same line. The first page starts the sample with one click and shows nine years of answers to one question.
 Files: `web/parts/Recorder.tsx`, `web/parts/Years.tsx`, `web/parts/Side.tsx`, `web/parts/Dates.tsx`, `web/parts/Panel.tsx`, `web/screens/`, `web/styles/`, `e2e/`.
 
-### 2026-12-30
+### 2026-12-30 - 0029f9e
 Sharing a tab took the visitor away to that tab, and the words appeared where nobody was looking. Chrome now stays on TapeCheck, and its list of things to share opens with the tabs.
 A name saved for a voice goes to AssemblyAI as a hint while people are talking, and again after a lost connection. Names that were only heard are not sent, because a hint would keep a mistake.
 Files: `web/audio/sound.ts`, `web/audio/transcribe.ts`, `web/audio/recorder.ts`, `web/screens/Listen.tsx`, `e2e/listening.spec.ts`, `tests/transcribe.test.ts`.
+
+### 2026-12-30
+A link to an answer showed "Nothing to show" in any other browser, so nobody could be sent to one. The address /sample now opens the invented interview with three finished answers, on the same screen as a real one, and "Play it live" leads from there to the sample that runs through every step.
+The answers come with the page: a browser test fails when it asks any service for anything. It also walks through the page with the keyboard alone, on a computer and at 390 px.
+This log and the README start with four steps for a reviewer.
+Files: `web/screens/Sample.tsx`, `web/screens/Listen.tsx`, `web/parts/Panel.tsx`, `web/parts/Transcript.tsx`, `core/sample.ts`, `e2e/sample.spec.ts`.
