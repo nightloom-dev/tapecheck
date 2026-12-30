@@ -25,8 +25,12 @@ export type Sound = {
 const RAW = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
 
 async function captureTab(): Promise<MediaStream> {
+  // Chrome would jump to the shared tab. The words appear here, so the visitor stays. Other browsers have no such choice.
+  const controller = "CaptureController" in window ? new CaptureController() : undefined;
+  controller?.setFocusBehavior("no-focus-change");
   // Chrome shares a tab's sound only together with its picture, so the picture is asked for and dropped at once.
-  const options = { video: true, audio: RAW, selfBrowserSurface: "exclude", systemAudio: "include" };
+  // "browser" opens the list with the tabs. Windows and screens stay one click away.
+  const options = { controller, video: { displaySurface: "browser" }, audio: RAW, selfBrowserSurface: "exclude", systemAudio: "include" };
   const stream = await navigator.mediaDevices.getDisplayMedia(options as DisplayMediaStreamOptions);
   if (!stream.getAudioTracks().length) {
     for (const track of stream.getTracks()) track.stop();

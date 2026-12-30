@@ -16,10 +16,10 @@ export async function transcription(page: Page) {
   return { sockets, say, pieces: () => pieces };
 }
 
-export async function turnOnMicrophone(page: Page) {
+export async function startListening(page: Page, way: "Microphone" | "Browser tab" = "Microphone") {
   const service = await transcription(page);
   await page.goto("/");
-  await page.getByRole("button", { name: "Microphone" }).click();
+  await page.getByRole("button", { name: way }).click();
   await page.waitForURL("**/listen/**");
   return service;
 }
